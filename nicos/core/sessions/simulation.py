@@ -248,6 +248,11 @@ class SimulationSession(Session):
     def abortScript(self):
         raise Abort
 
+    def userinput(self, prompt, validator=str, default=Ellipsis):
+        if default is not Ellipsis:
+            return validator(default)
+        raise NicosError("cannot dry-run userinput() without a default value")
+
 
 class SimulationSupervisor(Thread):
     """Thread for starting a simulation process, receiving messages from a zmq
@@ -316,7 +321,7 @@ class SimulationSupervisor(Thread):
                             request.setSimstate("failed")
                             request.emitETA(emitter._controller)
                     if not quiet:
-                        session.log.warning("Dry run has terminated " "prematurely")
+                        session.log.warning("Dry run has terminated prematurely")
                     return
                 continue
             msgtype, msg = unserialize(socket.recv())

@@ -88,7 +88,6 @@ __all__ = [
     "ListUsers",
     "Remark",
     "SetMode",
-    "SetSimpleMode",
     "sync",
     "ClearCache",
     "UserInfo",
@@ -108,7 +107,9 @@ __all__ = [
     "_LogAttachImage",
     "SetErrorAbort",
     "pause",
+    "userinput",
     "abort",
+    "SetSimpleMode",
 ]
 
 
@@ -262,7 +263,7 @@ def NewSetup(*setupnames):
             session.endMultiCreate()
     except Exception:
         session.log.warning(
-            "could not load new setup, falling back to " "startup setup", exc=1
+            "could not load new setup, falling back to startup setup", exc=1
         )
         session.unloadSetup()
         session.loadSetup("startup")
@@ -472,7 +473,7 @@ def CreateAllDevices(**kwargs):
     lowlevel = kwargs.get("lowlevel", False)
     if lowlevel and not session.checkUserLevel(ADMIN):
         session.log.error(
-            "Creating all lowlevel devices is only allowed " "for admin users"
+            "Creating all lowlevel devices is only allowed for admin users"
         )
         lowlevel = False
 
@@ -781,7 +782,7 @@ def _RunScript(filename, statdevices, debug=False):
             dev._sim_max = None
     session.log.info("running user script: %s", fn)
     try:
-        with open(fn, "r", encoding=LOCALE_ENCODING) as fp:
+        with open(fn, encoding=LOCALE_ENCODING) as fp:
             code = fp.read()
     except Exception as e:
         if session.mode == SIMULATION:
@@ -896,9 +897,7 @@ def sim(what, *devices, **kwargs):
         try:
             compile(what + "\n", "exec", "exec")
         except Exception as e:
-            raise NicosError(
-                "Argument is neither a script file nor valid " "code"
-            ) from e
+            raise NicosError("Argument is neither a script file nor valid code") from e
         session.runSimulation("_RunCode(%r, %s)" % (what, debug))
         return
     if session.mode == SIMULATION:
@@ -960,7 +959,7 @@ def SetMailReceivers(*emails):
             notifier.receivers = emails
     if not ok:
         session.log.warning(
-            "general email notification is not configured " "in this setup"
+            "general email notification is not configured in this setup"
         )
     else:
         ListMailReceivers()
@@ -1020,7 +1019,7 @@ def SetDataReceivers(*emails):
     exp = session.experiment
     if not exp.mailserver or not exp.mailsender:
         session.log.warning(
-            "experimental data retrieval has not been " "configured in this setup"
+            "experimental data retrieval has not been configured in this setup"
         )
     else:
         propinfo = dict(exp.propinfo)
@@ -1147,14 +1146,53 @@ def SetErrorAbort(abort):
 
 @usercommand
 def pause(prompt="Script paused by pause() command."):
-    """Pause the script until the user confirms continuation.
+    """Pause the script until a user confirms continuation.
 
-    The *prompt* text is shown to the user.
+    The *prompt* text is shown to the user, with the choice to continue or
+    abort the script.
+
+    Any connected client with the same or higher user level as the one
+    executing the script can do this, in first come, first served fashion.
     """
     session.pause(prompt)
 
 
 @usercommand
+@helparglist("[prompt, [validator, [default]]]")
+def userinput(
+    prompt="The script requests user input:", validator=str, default=Ellipsis
+):
+    """Pause the script and ask for input, which is returned.
+
+    The *prompt* text is shown to the user, with the choice to enter a value
+    or abort the script.
+
+    For advanced users: If *validator* is given, it restricts the choices
+    accordingly; you can use any validator from `nicos.core.params`.  The
+    *default*, if given, is pre-filled in the input field.  Without a default,
+    this command will raise an error in dry-run mode.
+
+    Any connected client with the same or higher user level as the one
+    executing the script can do this, in first come, first served fashion.
+
+    Examples:
+
+    >>> dist = userinput('How far (in cm) is the sample from the detector?',
+    ...                  float, 15)
+
+    >>> from nicos.core.params import oneof
+    >>> if userinput('How do you want to continue:',
+    ...              oneof('measure', 'calibrate')) == 'measure':
+    ...     ...
+    """
+    result = session.userinput(prompt, validator, default)
+    if result is Ellipsis:
+        raise NicosError("no input provided to userinput(), cannot continue")
+    return result
+
+
+@usercommand
+@helparglist("[message]")
 def abort(message=None):
     """Abort any running script with a given message."""
     if message:

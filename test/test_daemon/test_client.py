@@ -21,6 +21,7 @@
 #
 # *****************************************************************************
 
+import contextlib
 import logging
 
 import pytest
@@ -39,14 +40,12 @@ def simple_mode(client):
     client.run_and_wait("SetSimpleMode(True)")
     yield
     if client.isconnected:
-        try:
+        with contextlib.suppress(Exception):
             client.run_and_wait("SetSimpleMode False")
-        except Exception:
-            pass
 
 
 def load_setup(client, setup):
-    client.run_and_wait("NewSetup('%s')" % setup)
+    client.run_and_wait(f"NewSetup('{setup}')")
 
 
 def test_version(client):
@@ -142,6 +141,26 @@ def test_htmlhelp(client):
             break
 
 
+def test_userinput(client):
+    load_setup(client, "daemontest")
+    idx = len(client._signals)
+    client.run('userval = userinput("gimme", float)')
+    for name, data, _exc in client.iter_signals(idx, timeout=10.0):
+        if name == "prompt":
+            uid = data[1]
+            assert data[0] == "gimme"
+            assert data[2] is float
+            idx = len(client._signals)
+            client.eval(f"session.setUserinput({uid!r}, 42)")
+            client.tell("continue")
+            break
+    for name, data, _exc in client.iter_signals(idx, timeout=10.0):
+        if name == "promptdone":
+            assert data[0] == uid
+            assert client.eval("userval == 42.0")
+            break
+
+
 def test_simulation(client):
     load_setup(client, "daemontest")
     idx = len(client._signals)
@@ -223,9 +242,8 @@ def test_abort(client):
     idx = len(client._signals)
     client.run_and_wait("abort(); sleep(600)", allow_exc=True)
     for name, data, _exc in client.iter_signals(idx, timeout=10.0):
-        if name == "message":
-            if "Script stopped by abort()" in data[3]:
-                return
+        if name == "message" and "Script stopped by abort()" in data[3]:
+            return
 
 
 def test_run(client):
@@ -320,5 +338,5 @@ def test_parameter_queries(client):
 
 def test_devices_values(client):
     load_setup(client, "daemontest")
-    assert client.getDeviceValuetype("dm1") == float
+    assert client.getDeviceValuetype("dm1") == float  # noqa: E721
     assert client.getDeviceValue("dm1") == 0.0

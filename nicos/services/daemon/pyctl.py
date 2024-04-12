@@ -32,7 +32,8 @@ import traceback
 from nicos.protocols.daemon import STATUS_INBREAK, STATUS_RUNNING
 
 try:
-    from nicospyctl.pyctl import Controller as _Controller, ControlStop
+    from nicospyctl.pyctl import Controller as _Controller
+    from nicospyctl.pyctl import ControlStop
 except ImportError:
     ControlStop = BaseException
 
@@ -147,9 +148,10 @@ class Controller(_Controller):
         if flag is not None:
             self.set_stop(flag)
 
-    def wait_for_continue(self):
+    def wait_for_continue(self, timeout=None):
         """Called from the break func: wait for set_continue() to be called."""
-        self.__continue.wait()
+        if not self.__continue.wait(timeout):
+            return Ellipsis
         self.__continue.clear()
         return self.__continue_arg
 
