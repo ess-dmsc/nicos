@@ -23,6 +23,7 @@
 
 """NICOS parameter utilities tests."""
 
+import pytest
 from numpy import array
 
 from nicos.core.errors import ConfigurationError, ProgrammingError
@@ -48,6 +49,7 @@ from nicos.core.params import (
     nonemptylistof,
     nonemptystring,
     oneof,
+    oneof_or,
     oneofdict,
     oneofdict_or,
     pvname,
@@ -55,14 +57,13 @@ from nicos.core.params import (
     setof,
     string,
     subdir,
-    tacodev,
     tangodev,
     tupleof,
     vec3,
 )
-from test.utils import raises
 
 # pylint: disable=compare-to-empty-string
+from test.utils import raises
 
 
 def test_param_class():
@@ -240,16 +241,6 @@ def test_dictwith():
     assert raises(TypeError, dictwith(key=int)({"key": "1"}).pop, 1)
 
 
-def test_tacodev():
-    assert tacodev("test/custom/device") == "test/custom/device"
-    assert tacodev("test/custom/device1") == "test/custom/device1"
-    assert tacodev("test1/custom1/device1") == "test1/custom1/device1"
-    assert tacodev("1/2/3") == "1/2/3"
-    assert tacodev() == ""
-    assert raises(ValueError, tacodev, "/taco23/test/custom/device")
-    assert raises(ValueError, tacodev, "test/device")
-
-
 def test_tangodev():
     valid_names = [
         "tango://host:123/test/custom/device",
@@ -345,6 +336,15 @@ def test_oneof():
     assert raises(ValueError, oneof(0, 1), "0")
     assert raises(ValueError, oneof(0, 1), 2)
     assert raises(ValueError, oneof(0, 1), "x")
+
+
+def test_oneof_or():
+    v = oneof_or([1, 2], floatrange(0, 10))
+    assert v(1) == 1.0
+    assert v(5) == 5.0
+    assert v() == 1.0
+    pytest.raises(ValueError, v, 11)
+    assert oneof_or([], floatrange(0, 10))() is None
 
 
 def test_setof():

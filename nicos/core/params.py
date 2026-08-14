@@ -379,7 +379,7 @@ class Attach:
             if check_count(self.multiple, self.optional, len(args)):
                 return args or [None]
             raise ConfigurationError(
-                dev, "device misses device %r in " "configuration" % aname
+                dev, "device misses device %r in configuration" % aname
             )
 
         # Don't change it to more pythonic style since we want to check for
@@ -697,13 +697,13 @@ class intrange:
     def __init__(self, fr, to):
         if isinstance(fr, bool) or isinstance(to, bool):
             raise ValueError(
-                "intrange works with integer numbers! " "A boolean was given!"
+                "intrange works with integer numbers! A boolean was given!"
             )
         fr = int(fr)
         to = int(to)
         if fr > to:
             raise ValueError(
-                "intrange must fulfill from <= to, given was " "[%f, %f]" % (fr, to)
+                "intrange must fulfill from <= to, given was [%f, %f]" % (fr, to)
             )
         self.__doc__ = "an integer in the range [%d, %d]" % (fr, to)
         self.fr = fr
@@ -729,8 +729,7 @@ class floatrange:
             to = float(to)
             if fr > to:
                 raise ValueError(
-                    "floatrange must fulfill from <= to, given "
-                    "was [%f, %f]" % (fr, to)
+                    "floatrange must fulfill from <= to, given was [%f, %f]" % (fr, to)
                 )
             self.__doc__ = "a float in the range [%f, %f]" % (fr, to)
         else:
@@ -787,6 +786,24 @@ class oneof:
         return val
 
 
+class oneof_or:
+    def __init__(self, vals, validator):
+        self.conv = fixup_conv(validator)
+        self.vals = list(vals)
+        for v in self.vals:
+            self.conv(v)
+        self.__doc__ = (
+            f"one of {', '.join(map(repr, self.vals))} or {self.conv.__doc__}"
+        )
+
+    def __call__(self, val=None):
+        if val is None:
+            if self.vals:
+                return self.conv(self.vals[0])
+            return None
+        return self.conv(val)
+
+
 class oneofdict:
     def __init__(self, vals):
         self.__doc__ = "one of " + ", ".join(map(repr, vals.values()))
@@ -806,15 +823,15 @@ class oneofdict:
 
 
 class oneofdict_or:
-    def __init__(self, named_vals, validator):
+    def __init__(self, vals, validator):
         self.conv = fixup_conv(validator)
         self.__doc__ = (
-            "one of " + ", ".join(map(repr, named_vals)) + ", or " + self.conv.__doc__
+            "one of " + ", ".join(map(repr, vals)) + ", or " + self.conv.__doc__
         )
-        self.named_vals = {k: self.conv(v) for (k, v) in named_vals.items()}
+        self.vals = {k: self.conv(v) for (k, v) in vals.items()}
 
     def __call__(self, val=None):
-        return self.conv(self.named_vals.get(val, val))
+        return self.conv(self.vals.get(val, val))
 
 
 class none_or:
@@ -1023,7 +1040,7 @@ class host:
             if self.defaulthost:
                 return self._addDefaults(None)
             else:
-                raise ValueError("A None host is not allowed " "without defaulthost")
+                raise ValueError("A None host is not allowed without defaulthost")
         if not isinstance(val, (str, tuple, list)):
             raise ValueError("must be a string or tuple/list (host, port)!")
         if not val:

@@ -111,6 +111,7 @@ from nicos.core.params import (
     nonemptylistof,
     nonemptystring,
     oneof,
+    oneof_or,
     oneofdict,
     oneofdict_or,
     pvname,
