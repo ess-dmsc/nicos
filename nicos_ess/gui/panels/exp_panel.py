@@ -64,6 +64,7 @@ class ExpPanel(PanelBase):
 
         self._user_fields = USER_FIELDS
         self.to_monitor = ["sample/samples", "exp/propinfo"]
+        self._proposal_info_loaded = False
         self.users_model = TableModel(self._user_fields)
         self.users_model.data_updated.connect(self._check_for_changes)
         self.userTable.setModel(self.users_model)
@@ -112,7 +113,9 @@ class ExpPanel(PanelBase):
             self.client.register(self, monitor)
 
     def on_keyChange(self, key, value, time, expired):
-        if key in self.to_monitor:
+        # The client reports the monitored keys on connect before
+        # on_client_connected runs, and that reads the proposal info itself.
+        if key in self.to_monitor and self._proposal_info_loaded:
             self._update_proposal_info()
 
     def _update_proposal_info(self):
@@ -152,6 +155,7 @@ class ExpPanel(PanelBase):
     def on_client_connected(self):
         PanelBase.on_client_connected(self)
         self._update_proposal_info()
+        self._proposal_info_loaded = True
         self._is_proposal_system_available()
 
     def _is_proposal_system_available(self):
@@ -174,6 +178,7 @@ class ExpPanel(PanelBase):
             )
 
     def on_client_disconnected(self):
+        self._proposal_info_loaded = False
         for control in self._text_controls:
             control.setText("")
         self._update_users_model([])
@@ -210,7 +215,6 @@ class ExpPanel(PanelBase):
         try:
             self._set_experiment()
             self._set_samples()
-            self._set_notification_receivers()
             self._update_proposal_info()
         except Exception as error:
             self.showError(str(error))
@@ -252,12 +256,6 @@ class ExpPanel(PanelBase):
                 sample["samplename"] = f"sample {index + 1}"
             samples[index] = sample
         self.client.run(f"Exp.sample.set_samples({dict(samples)})")
-
-    def _set_notification_receivers(self):
-        notifications = self.new_settings.notifications
-        if notifications != self.old_settings.notifications:
-            receivers = ", ".join(map(repr, notifications))
-            self.client.run(f"SetMailReceivers({receivers})")
 
     @pyqtSlot()
     def on_addUserButton_clicked(self):
