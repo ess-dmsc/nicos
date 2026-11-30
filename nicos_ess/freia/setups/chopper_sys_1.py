@@ -2,7 +2,6 @@ description = "The wbc choppers for FREIA"
 
 pv_root_1 = "FREIA-ChpSy1:Chop-WBC-101:"
 pv_root_2 = "FREIA-ChpSy1:Chop-WBC-201:"
-pv_root_3 = "FREIA-ChpSy1:Chop-FOC-201:"
 chic_root = "FREIA-ChpSy1:Chop-CHIC-001:"
 
 
@@ -233,128 +232,6 @@ devices = dict(
         resolver_sign=1,
         tdc_resolver_position=0,
         distance=9.225,
-        legacy_spd_sign=True,
-    ),
-    foc2_status=device(
-        "nicos_ess.devices.epics.pva.EpicsMappedReadable",
-        description="The chopper status.",
-        readpv=f"{pv_root_3}ChopState_R",
-        visibility=(),
-    ),
-    foc2_control=device(
-        "nicos_ess.devices.epics.pva.EpicsMappedMoveable",
-        description="Used to start and stop the chopper.",
-        readpv=f"{pv_root_3}C_ExecuteUser",
-        writepv=f"{pv_root_3}C_ExecuteUser",
-        requires={"level": "admin"},
-        visibility=(),
-    ),
-    foc2_speed=device(
-        "nicos_ess.devices.epics.chopper.EssChopperSpeed",
-        description="The current speed.",
-        readpv=f"{pv_root_3}Spd_R",
-        writepv=f"{pv_root_3}Spd_S",
-        precision=0.1,
-        mapping={"0": 0, "28": 28, "42": 42, "56": 56},
-        in_phase="foc2_phased",
-        state="foc2_status",
-    ),
-    foc2_delay=device(
-        "nicos_ess.devices.epics.pva.EpicsAnalogMoveable",
-        description="The current delay.",
-        readpv=f"{pv_root_3}ChopDly-S",
-        writepv=f"{pv_root_3}ChopDly-S",
-    ),
-    foc2_total_delay=device(
-        "nicos_ess.devices.epics.pva.EpicsReadable",
-        description=(
-            "The total delay (MechDly-S + BeamPosDly-S + ChopDly-S). "
-            "The full delay that is applied on proton on target event for "
-            "the driving signal of the chopper."
-        ),
-        readpv=f"{pv_root_3}TotDly",
-        visibility=("metadata", "namespace"),
-    ),
-    foc2_phase=device(
-        "nicos_ess.devices.transformer_devices.ChopperPhase",
-        description="The phase of the chopper.",
-        phase_ns_dev="foc2_delay",
-        mapped_speed_dev="foc2_speed",
-        offset=0,
-        unit="degrees",
-    ),
-    foc2_delay_errors=device(
-        "nicos_ess.devices.epics.chopper_delay_error.ChopperDelayError",
-        description="The current delay.",
-        readpv=f"{pv_root_3}DiffTSSamples",
-        visibility=(
-            "metadata",
-            "namespace",
-        ),
-    ),
-    foc2_phased=device(
-        "nicos_ess.devices.epics.pva.EpicsMappedReadable",
-        description="The chopper is in phase.",
-        readpv=f"{pv_root_3}InPhaseTS-R",
-    ),
-    foc2_park_angle=device(
-        "nicos_ess.devices.epics.pva.EpicsAnalogMoveable",
-        description="Park angle: rotor position (Pos_R), park setpoint (Park_S).",
-        readpv=f"{pv_root_3}Pos_R",
-        writepv=f"{pv_root_3}Park_S",
-        precision=0.5,
-        visibility=(),
-    ),
-    foc2_park_status=device(
-        "nicos_ess.devices.epics.pva.EpicsMappedReadable",
-        description="The park status for the foc21 chopper.",
-        readpv=f"{pv_root_3}ParkStatus_R",
-    ),
-    foc2_park_control=device(
-        "nicos_ess.devices.epics.pva.EpicsMappedMoveable",
-        description="The park control for the foc2 chopper.",
-        readpv=f"{pv_root_3}C_Park",
-        writepv=f"{pv_root_3}C_Park",
-    ),
-    foc2_chic=device(
-        "nicos_ess.devices.epics.pva.EpicsMappedReadable",
-        description="The status of the CHIC connection.",
-        readpv=f"{chic_root}ConnectedR",
-        visibility=(),
-        pva=True,
-    ),
-    foc2_alarms=device(
-        "nicos_ess.devices.epics.chopper.NewChopperAlarms",
-        description="The chopper alarms",
-        pv_root=pv_root_3,
-        visibility=(),
-    ),
-    foc2=device(
-        "nicos_ess.devices.epics.chopper.NewEssChopperController",
-        description="The chopper controller",
-        pollinterval=0.5,
-        maxage=None,
-        state="foc2_status",
-        command="foc2_control",
-        speed="foc2_speed",
-        total_delay="foc2_total_delay",
-        park_angle="foc2_park_angle",
-        delay_errors="foc2_delay_errors",
-        chic_conn="foc2_chic",
-        alarms="foc2_alarms",
-        slit_edges=[
-            [0.0, 20.63],
-            [52.58, 72.30],
-            [102.42, 123.28],
-            [150.39, 170.79],
-            [195.68, 216.95],
-            [238.82, 260.99],
-            [280.92, 301.19],
-        ],
-        beam_position=180,
-        resolver_sign=1,
-        tdc_resolver_position=0,
-        distance=10.3,
         legacy_spd_sign=True,
     ),
 )
