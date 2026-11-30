@@ -3,6 +3,7 @@ description = "The wfm choppers for FREIA"
 pv_root_1 = "FREIA-ChpSy2:Chop-WFM-101:"
 pv_root_2 = "FREIA-ChpSy2:Chop-WFM-201:"
 pv_root_3 = "FREIA-ChpSy2:Chop-FOC-101:"
+pv_root_4 = "FREIA-ChpSy1:Chop-FOC-201:"
 chic_root = "FREIA-ChpSy2:Chop-CHIC-001:"
 
 
@@ -376,22 +377,22 @@ devices = dict(
     foc2_status=device(
         "nicos_ess.devices.epics.pva.EpicsMappedReadable",
         description="The chopper status.",
-        readpv=f"{pv_root_3}ChopState_R",
+        readpv=f"{pv_root_4}ChopState_R",
         visibility=(),
     ),
     foc2_control=device(
         "nicos_ess.devices.epics.pva.EpicsMappedMoveable",
         description="Used to start and stop the chopper.",
-        readpv=f"{pv_root_3}C_ExecuteUser",
-        writepv=f"{pv_root_3}C_ExecuteUser",
+        readpv=f"{pv_root_4}C_ExecuteUser",
+        writepv=f"{pv_root_4}C_ExecuteUser",
         requires={"level": "admin"},
         visibility=(),
     ),
     foc2_speed=device(
         "nicos_ess.devices.epics.chopper.EssChopperSpeed",
         description="The current speed.",
-        readpv=f"{pv_root_3}Spd_R",
-        writepv=f"{pv_root_3}Spd_S",
+        readpv=f"{pv_root_4}Spd_R",
+        writepv=f"{pv_root_4}Spd_S",
         precision=0.1,
         mapping={"0": 0, "28": 28, "42": 42, "56": 56},
         in_phase="foc2_phased",
@@ -400,8 +401,8 @@ devices = dict(
     foc2_delay=device(
         "nicos_ess.devices.epics.pva.EpicsAnalogMoveable",
         description="The current delay.",
-        readpv=f"{pv_root_3}ChopDly-S",
-        writepv=f"{pv_root_3}ChopDly-S",
+        readpv=f"{pv_root_4}ChopDly-S",
+        writepv=f"{pv_root_4}ChopDly-S",
     ),
     foc2_total_delay=device(
         "nicos_ess.devices.epics.pva.EpicsReadable",
@@ -410,7 +411,7 @@ devices = dict(
             "The full delay that is applied on proton on target event for "
             "the driving signal of the chopper."
         ),
-        readpv=f"{pv_root_3}TotDly",
+        readpv=f"{pv_root_4}TotDly",
         visibility=("metadata", "namespace"),
     ),
     foc2_phase=device(
@@ -424,7 +425,7 @@ devices = dict(
     foc2_delay_errors=device(
         "nicos_ess.devices.epics.chopper_delay_error.ChopperDelayError",
         description="The current delay.",
-        readpv=f"{pv_root_3}DiffTSSamples",
+        readpv=f"{pv_root_4}DiffTSSamples",
         visibility=(
             "metadata",
             "namespace",
@@ -433,26 +434,26 @@ devices = dict(
     foc2_phased=device(
         "nicos_ess.devices.epics.pva.EpicsMappedReadable",
         description="The chopper is in phase.",
-        readpv=f"{pv_root_3}InPhaseTS-R",
+        readpv=f"{pv_root_4}InPhaseTS-R",
     ),
     foc2_park_angle=device(
         "nicos_ess.devices.epics.pva.EpicsAnalogMoveable",
         description="Park angle: rotor position (Pos_R), park setpoint (Park_S).",
-        readpv=f"{pv_root_3}Pos_R",
-        writepv=f"{pv_root_3}Park_S",
+        readpv=f"{pv_root_4}Pos_R",
+        writepv=f"{pv_root_4}Park_S",
         precision=0.5,
         visibility=(),
     ),
     foc2_park_status=device(
         "nicos_ess.devices.epics.pva.EpicsMappedReadable",
         description="The park status for the foc21 chopper.",
-        readpv=f"{pv_root_3}ParkStatus_R",
+        readpv=f"{pv_root_4}ParkStatus_R",
     ),
     foc2_park_control=device(
         "nicos_ess.devices.epics.pva.EpicsMappedMoveable",
         description="The park control for the foc2 chopper.",
-        readpv=f"{pv_root_3}C_Park",
-        writepv=f"{pv_root_3}C_Park",
+        readpv=f"{pv_root_4}C_Park",
+        writepv=f"{pv_root_4}C_Park",
     ),
     foc2_chic=device(
         "nicos_ess.devices.epics.pva.EpicsMappedReadable",
@@ -464,7 +465,7 @@ devices = dict(
     foc2_alarms=device(
         "nicos_ess.devices.epics.chopper.NewChopperAlarms",
         description="The chopper alarms",
-        pv_root=pv_root_3,
+        pv_root=pv_root_4,
         visibility=(),
     ),
     foc2=device(
