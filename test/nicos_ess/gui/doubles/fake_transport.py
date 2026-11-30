@@ -95,6 +95,7 @@ class SetupSpec:
     group: str = "optional"
     display_order: int = 50
     devices: list[str] = field(default_factory=list)
+    alias_config: dict = field(default_factory=dict)
 
 
 def _call_argument(node):
@@ -188,7 +189,7 @@ class FakeDaemon:
                 "includes": [],
                 "excludes": [],
                 "modules": [],
-                "alias_config": {},
+                "alias_config": setup.alias_config,
                 "startupcode": "",
                 "sysconfig": {},
                 "extended": {},
@@ -221,7 +222,7 @@ class FakeDaemon:
         for param, value in device.params.items():
             self.set_cache(f"{device.name.lower()}/{param}", value)
             self.evals[f"{device.name}.{param}"] = value
-        self.evals[f"{device.name}.pollParams()"] = None
+        self.evals[f"{device.name}.asyncPollVolatileParams()"] = None
         self.evals[f"session.getDevice({device.name!r}).read()"] = device.params.get(
             "value"
         )

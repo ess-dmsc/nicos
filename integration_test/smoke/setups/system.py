@@ -12,7 +12,7 @@ sysconfig = dict(
     cache=configdata("config.CACHE_HOST"),
     instrument="SMOKE",
     experiment="Exp",
-    datasinks=["conssink", "daemonsink", "liveview"],
+    datasinks=["conssink", "daemonsink", "liveview", "scanlog"],
 )
 
 modules = ["nicos.commands.standard", "nicos_ess.commands"]
@@ -44,6 +44,11 @@ devices = dict(
     liveview=device(
         "nicos.devices.datasinks.LiveViewSink",
     ),
+    scanlog=device(
+        "nicos_ess.devices.datasinks.scan_log.ScanLogSink",
+        brokers=configdata("config.KAFKA_BROKERS"),
+        topic=configdata("config.COLLECTOR_OUTPUT_TOPIC"),
+    ),
     KafkaForwarder=device(
         "nicos_ess.devices.forwarder.EpicsKafkaForwarder",
         description="Monitors and configures the Forwarder",
@@ -63,21 +68,14 @@ devices = dict(
         alias="NexusStructure_Basic",
         devclass="nicos_ess.devices.datasinks.nexus_structure.NexusStructureJsonFile",
     ),
-    FileWriterStatus=device(
-        "nicos_ess.devices.datasinks.file_writer.FileWriterStatus",
-        description="Status of the file-writer",
+    FileWriter=device(
+        "nicos_ess.devices.datasinks.file_writer.FileWriter",
+        description="Starts and stops file writing jobs",
         brokers=configdata("config.KAFKA_BROKERS"),
         statustopic=configdata("config.FILEWRITER_STATUS_TOPICS"),
-        unit="",
-    ),
-    FileWriterControl=device(
-        "nicos_ess.devices.datasinks.file_writer.FileWriterControlSink",
-        description="Control for the file-writer",
-        brokers=configdata("config.KAFKA_BROKERS"),
         pool_topic=configdata("config.FILEWRITER_POOL_TOPIC"),
         instrument_topic=configdata("config.FILEWRITER_INSTRUMENT_TOPIC"),
-        status="FileWriterStatus",
         nexus="NexusStructure",
-        use_instrument_directory=True,
+        unit="",
     ),
 )

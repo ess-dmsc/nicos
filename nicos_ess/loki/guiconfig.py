@@ -5,6 +5,7 @@ main_window = vbox(
             "Experiment",
             panel("nicos_ess.gui.panels.exp_panel.ExpPanel", hide_sample=True),
         ),
+        ("Samples", panel("nicos_ess.gui.panels.samples.SamplePanel")),
         ("Instrument Setup", panel("nicos_ess.gui.panels.setups.SetupsPanel")),
         (
             "Sample Configuration",
@@ -93,6 +94,5 @@ main_window = vbox(
 windows = []
 
 options = {
-    "facility": "ess",
     "mainwindow_class": "nicos_ess.gui.mainwindow.MainWindow",
 }

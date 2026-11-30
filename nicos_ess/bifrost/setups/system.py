@@ -3,11 +3,13 @@ description = "system setup"
 
 group = "lowlevel"
 
+includes = ["sample_environment_presence"]
+
 sysconfig = dict(
     cache="localhost",
     instrument="BIFROST",
     experiment="Exp",
-    datasinks=["conssink", "daemonsink", "liveview"],
+    datasinks=["conssink", "daemonsink", "liveview", "scanlog"],
 )
 
 modules = ["nicos.commands.standard", "nicos_ess.commands"]
@@ -32,11 +34,6 @@ devices = dict(
         sample="Sample",
         cache_filepath="/opt/nicos-data/cached_proposals.json",
     ),
-    pnp_listener=device(
-        "nicos_ess.devices.pnp_listener.UDPHeartbeatsManager",
-        description="Listens for PnP heartbeats",
-        port=24601,
-    ),
     conssink=device("nicos_ess.devices.datasinks.console_scan_sink.ConsoleScanSink"),
     daemonsink=device("nicos.devices.datasinks.DaemonSink"),
     liveview=device("nicos.devices.datasinks.LiveViewSink"),
@@ -46,6 +43,11 @@ devices = dict(
         statustopic=["bifrost_forwarder_dynamic_status"],
         config_topic="bifrost_forwarder_dynamic_config",
         brokers=configdata("config.KAFKA_BROKERS"),
+    ),
+    scanlog=device(
+        "nicos_ess.devices.datasinks.scan_log.ScanLogSink",
+        brokers=configdata("config.KAFKA_BROKERS"),
+        topic="bifrost_nicos_devices",
     ),
     NexusStructure_Basic=device(
         "nicos_ess.devices.datasinks.nexus_structure.NexusStructureJsonFile",
@@ -59,20 +61,14 @@ devices = dict(
         alias="NexusStructure_Basic",
         devclass="nicos_ess.devices.datasinks.nexus_structure.NexusStructureJsonFile",
     ),
-    FileWriterStatus=device(
-        "nicos_ess.devices.datasinks.file_writer.FileWriterStatus",
-        description="Status of the file-writer",
+    FileWriter=device(
+        "nicos_ess.devices.datasinks.file_writer.FileWriter",
+        description="Starts and stops file writing jobs",
         brokers=configdata("config.KAFKA_BROKERS"),
         statustopic=["bifrost_filewriter", "ess_filewriter_status"],
-        unit="",
-    ),
-    FileWriterControl=device(
-        "nicos_ess.devices.datasinks.file_writer.FileWriterControlSink",
-        description="Control for the file-writer",
-        brokers=configdata("config.KAFKA_BROKERS"),
         pool_topic="ess_filewriter_pool",
         instrument_topic="bifrost_filewriter",
-        status="FileWriterStatus",
         nexus="NexusStructure",
+        unit="",
     ),
 )

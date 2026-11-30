@@ -4,11 +4,13 @@ description = "system setup"
 
 group = "lowlevel"
 
+includes = ["sample_environment_presence"]
+
 sysconfig = dict(
     cache="localhost",
     instrument="CODA",
     experiment="Exp",
-    datasinks=["conssink", "daemonsink", "liveview"],
+    datasinks=["conssink", "daemonsink", "liveview", "scanlog"],
 )
 
 alias_config = {
@@ -54,6 +56,11 @@ devices = dict(
     ),
     liveview=device(
         "nicos.devices.datasinks.LiveViewSink",
+    ),
+    scanlog=device(
+        "nicos_ess.devices.datasinks.scan_log.ScanLogSink",
+        brokers=configdata("config.KAFKA_BROKERS"),
+        topic="coda_nicos_devices",
     ),
     NexusStructure_loki=device(
         "nicos_ess.devices.datasinks.nexus_structure.NexusStructureJsonFile",
@@ -129,20 +136,14 @@ devices = dict(
         "nicos.devices.generic.DeviceAlias",
         devclass="nicos_ess.devices.datasinks.nexus_structure.NexusStructureJsonFile",
     ),
-    FileWriterStatus=device(
-        "nicos_ess.devices.datasinks.file_writer.FileWriterStatus",
-        description="Status of the file-writer",
+    FileWriter=device(
+        "nicos_ess.devices.datasinks.file_writer.FileWriter",
+        description="Starts and stops file writing jobs",
         brokers=configdata("config.KAFKA_BROKERS"),
         statustopic=["coda_filewriter", "ess_filewriter_status"],
-        unit="",
-    ),
-    FileWriterControl=device(
-        "nicos_ess.devices.datasinks.file_writer.FileWriterControlSink",
-        description="Control for the file-writer",
-        brokers=configdata("config.KAFKA_BROKERS"),
         pool_topic="ess_filewriter_pool",
         instrument_topic="coda_filewriter",
-        status="FileWriterStatus",
         nexus="NexusStructure",
+        unit="",
     ),
 )

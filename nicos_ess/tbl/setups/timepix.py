@@ -1,7 +1,7 @@
 description = "The timepix in TBL"
 
 devices = dict(
-    timepix=device(
+    timepix3_camera=device(
         "nicos_ess.devices.epics.area_detector.TimepixDetector",
         description="TimePix3 detector.",
         pv_root="TBL-DtTPX:NDet-TPX3-001:cam1:",
@@ -18,8 +18,8 @@ devices = dict(
     ),
     timepix_area_detector_collector=device(
         "nicos_ess.devices.epics.area_detector.AreaDetectorCollector",
-        description="Area detector collector",
-        images=["timepix"],
+        description="Timepix area detector collector",
+        images=["timepix3_camera"],
         liveinterval=1,
         pollinterval=1,
         unit="",
@@ -29,13 +29,15 @@ devices = dict(
         description="Photonis intensifier gain",
         readpv="TBL-DtTPX:NDet-ImgInt-001:AO0",
         writepv="TBL-DtTPX:NDet-ImgInt-001:AO0Set",
-        abslimits=(0, 10),
+        userlimits=(0, 10),
+        precision=0.01,  # DAC readback: 4.9996 for 5.0
     ),
     photonis_intensifier_bias=device(
         "nicos_ess.devices.epics.pva.EpicsAnalogMoveable",
         description="Photonis intensifier bias voltage",
         readpv="TBL-DtTPX:NDet-ImgInt-001:AO1",
         writepv="TBL-DtTPX:NDet-ImgInt-001:AO1Set",
-        abslimits=(0, 10),
+        userlimits=(0, 10),
+        precision=0.01,  # DAC readback: 4.9996 for 5.0
     ),
 )

@@ -7,9 +7,11 @@ from nicos.clients.gui.utils import (
 )
 from nicos.guisupport.colors import colors
 from nicos.guisupport.qt import (
+    QIcon,
     QLabel,
     QPixmap,
     QPushButton,
+    QSize,
     QSizePolicy,
     Qt,
     pyqtSlot,
@@ -67,12 +69,20 @@ class DashboardItem:
         "data_source": "session.experiment.run_title",
         "stringify": False,
     }
+    SAMPLE = {
+        "name": "sample",
+        "location": "row_2",
+        "label": "     Sample",
+        "data_source": "session.experiment.sample.samplename or 'None'",
+        "stringify": False,
+    }
 
 
 ALL_DASHBOARD_ITEMS = [
     DashboardItem.INSTRUMENT,
     DashboardItem.PROPOSAL_ID,
     DashboardItem.RUN_NUMBER,
+    DashboardItem.SAMPLE,
     DashboardItem.RUN_TITLE,
     # DashboardItem.EXPERIMENT,
 ]
@@ -223,8 +233,8 @@ class Dashboard(Panel):
         username = str(self.client.login).upper()
         self.userLabel.setText(f"{username}   ")
         self.emergency_button.setEnabled(not self.client.viewonly)
-        self.login_button.setText("Logout")
-        self.login_button.setIcon(get_icon("power_off-24px.svg"))
+        self.login_button.setText("Sign out")
+        self.login_button.setIcon(get_icon("logout_white-24px.svg"))
 
     def on_client_status(self, data):
         status = data[0]
@@ -243,8 +253,8 @@ class Dashboard(Panel):
     def on_client_disconnected(self):
         self.setStatus("disconnected")
         self.emergency_button.setEnabled(False)
-        self.login_button.setIcon(get_icon("power-24px.svg"))
-        self.login_button.setText("Login")
+        self.login_button.setIcon(get_icon("login_white-24px.svg"))
+        self.login_button.setText("Sign in")
         self.userLabel.setText("NONE   ")
 
     def _update_dashboard_info(self):
@@ -321,13 +331,8 @@ class Dashboard(Panel):
 
     def add_logo(self):
         nicos_label = QLabel()
-        pxr = decolor_logo(
-            QPixmap(":/nicos-logo-high"),
-            Qt.GlobalColor.white,
-        )
-        nicos_label.setPixmap(
-            pxr.scaledToHeight(30, Qt.TransformationMode.SmoothTransformation)
-        )
+        logo = QIcon(findResource("resources/nicos-logo-white.svg"))
+        nicos_label.setPixmap(logo.pixmap(QSize(400, 79)))
         self.logo_box.addWidget(nicos_label)
 
     @pyqtSlot()

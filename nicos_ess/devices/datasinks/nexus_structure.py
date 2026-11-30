@@ -15,6 +15,8 @@ from nicos.core import (
     relative_path,
 )
 from nicos.core.device import DeviceAlias
+from nicos_ess.devices.datasinks.portable_nexus_group import PortableNexusGroup
+from nicos_ess.devices.datasinks.scan_log import ScanLogSink
 from nicos_ess.devices.mixins import HasNexusConfig
 from nicos_ess.nexus.converter import NexusTemplateConverter
 from nicos_ess.utilities.json_utils import (
@@ -251,12 +253,18 @@ class NexusStructureJsonFile(NexusStructureProvider):
         return structure
 
     def _insert_extra_devices(self, structure):
+        self._insert_portable_groups(structure)
         by_path = self._nexus_config_groups()
         if tracker := self._check_for_device("component_tracking"):
             groups = build_json(tracker._generate_json_configs_groups())
             by_path["/entry/instrument"]["component_tracker"] = generate_group_json(
                 "component_tracker", "NXcollection", groups
             )
+        for sink in session.datasinks:
+            if isinstance(sink, ScanLogSink):
+                by_path["/entry"]["scan_log"] = generate_group_json(
+                    "scan_log", "NXcollection", sink.nexus_logs()
+                )
 
         for path, groups in sorted(by_path.items()):
             for name, node in groups.items():
@@ -287,6 +295,20 @@ class NexusStructureJsonFile(NexusStructureProvider):
                         "NeXus path '%s' not found in template; skipping.", path
                     )
         return structure
+
+    def _insert_portable_groups(self, structure):
+        for dev in session.devices.values():
+            if not isinstance(dev, PortableNexusGroup):
+                continue
+            node = dev.get_nexus_group()
+            group_path = f"/entry/instrument/{node['name']}"
+            if group_path in self._path_map:
+                raise ConfigurationError(
+                    self, f"{dev}: '{group_path}' is already in the NeXus template"
+                )
+            _, self._path_map = append_group_under(
+                structure, self._path_map, "/entry/instrument", node, refresh_map=True
+            )
 
     def _nexus_config_groups(self):
         """Build {nexus_path: {group_name: group node}} from all nexus_configs."""
@@ -499,15 +521,17 @@ class NexusStructureJsonFile(NexusStructureProvider):
         current_position = metainfo.get(("sample_changer", "value"))[0]
         for sample in samples[0].values():
             if sample["position"] == current_position:
-                return sample["name"]
+                return sample.get("samplename", None)
         else:
             return None
 
     def _get_sample_info(self, samples, sample_name):
         sample_info = None
         for sample in samples[0].values():
-            if sample["name"] == sample_name:
+            if sample.get("samplename", None) == sample_name:
                 sample_info = sample.copy()
+                # translate keys between NICOS's 'samplename' and 'name' in NeXuS
+                sample_info["name"] = sample_info.pop("samplename")
                 break
         if sample_info and "position" in sample_info:
             del sample_info["position"]
