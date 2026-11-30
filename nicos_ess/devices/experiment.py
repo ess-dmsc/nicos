@@ -62,6 +62,14 @@ class EssExperiment(Experiment):
             mandatory=False,
             userparam=False,
         ),
+        # `proposal` holds the parent proposal id (e.g. 123456); this holds
+        # the SciCat experiment (child proposal) id (e.g. 123456-1).
+        "experiment": Param(
+            "SciCat experiment id of the current proposal",
+            type=str,
+            volatile=True,
+            category="experiment",
+        ),
     }
 
     parameter_overrides = {
@@ -95,6 +103,9 @@ class EssExperiment(Experiment):
     def doReadLocalcontact(self):
         return self.propinfo.get("localcontacts", [])
 
+    def doReadExperiment(self):
+        return self.propinfo.get("experiment", "")
+
     def get_current_run_number(self):
         full_path = path.join(self.dataroot, self.counterfile)
         if not path.isfile(full_path):
@@ -125,6 +136,9 @@ class EssExperiment(Experiment):
         kwds["title"] = str(title) if title else ""
         kwds["localcontacts"] = localcontacts
         kwds["users"] = users
+        kwds["experiment"] = str(
+            kwds.get("experiment") or self._lookup_experiment_id(proposal)
+        )
 
         # give an opportunity to check proposal database etc.
         propinfo = self._newPropertiesHook(proposal, kwds)
@@ -135,6 +149,7 @@ class EssExperiment(Experiment):
         self._pollParam("title")
         self._pollParam("localcontact")
         self._pollParam("users")
+        self._pollParam("experiment")
         self._newSetupHook()
         session.experimentCallback(self.proposal, None)
 
@@ -164,6 +179,17 @@ class EssExperiment(Experiment):
         if self.fixed_proposal_path is not None:
             return self.fixed_proposal_path
         return path.join(session.instrument.name.lower(), proposal, "raw")
+
+    def _lookup_experiment_id(self, proposal):
+        """Return the cached SciCat experiment id for *proposal*, or ""."""
+        if self._yuos_client is None:
+            return ""
+        try:
+            info = self._yuos_client.proposal_by_id(proposal)
+        except BaseYuosException as error:
+            self.log.warning("could not look up experiment id: %s", error)
+            return ""
+        return info.experiment_id if info else ""
 
     def _check_users(self, users):
         if not users:
@@ -209,6 +235,7 @@ class EssExperiment(Experiment):
         return [
             {
                 "proposal": str(prop.id),
+                "experiment": prop.experiment_id,
                 "title": prop.title,
                 "users": self._extract_users(prop),
                 "localcontacts": [],

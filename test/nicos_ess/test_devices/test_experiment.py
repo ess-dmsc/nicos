@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -9,6 +11,8 @@ from nicos.commands.scan import scan
 from nicos.core import UsageError
 from nicos_ess.devices.experiment import EssExperiment
 from nicos_ess.devices.sample import EssSample
+
+CACHE_FILE = "test/nicos_ess/test_devices/data/cached_proposals/cached_proposals_1.json"
 
 
 @pytest.fixture
@@ -336,6 +340,40 @@ class TestEssExperiment:
         assert experiment.proposal == "0"
         assert experiment.users == []
         assert experiment.get_samples() == []
+
+    def test_new_experiment_takes_experiment_id_from_cache(self, experiment, tmp_path):
+        cache = json.loads(Path(CACHE_FILE).read_text())
+        cache["123456"]["experiment_id"] = "123456-1"
+        cache_file = tmp_path / "cache.json"
+        cache_file.write_text(json.dumps(cache))
+        experiment._yuos_client = YuosCacheClient.create(str(cache_file))
+        experiment._yuos_client.update_cache()
+
+        result = experiment._queryProposals(kwds={"admin": True})[0]
+        experiment.new(proposal=result["proposal"], title=result["title"])
+
+        assert result["experiment"] == "123456-1"
+        assert experiment.proposal == "123456"
+        assert experiment.experiment == "123456-1"
+
+    def test_explicit_experiment_id_is_used(self, experiment):
+        experiment._yuos_client.update_cache()
+        experiment.new(proposal="123456", experiment="123456-2")
+
+        assert experiment.experiment == "123456-2"
+
+    def test_cache_without_experiment_id_gives_empty_experiment(self, experiment):
+        experiment._yuos_client.update_cache()
+        experiment.new(proposal="123456")
+
+        assert experiment.experiment == ""
+
+    def test_finish_clears_experiment_id(self, experiment):
+        experiment._yuos_client.update_cache()
+        experiment.new(proposal="123456", experiment="123456-1")
+        experiment.finish()
+
+        assert experiment.experiment == ""
 
     def test_get_current_run_number(self, experiment):
         assert experiment.get_current_run_number() == 1

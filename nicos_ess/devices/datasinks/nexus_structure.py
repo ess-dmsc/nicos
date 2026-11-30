@@ -232,8 +232,13 @@ class NexusStructureJsonFile(NexusStructureProvider):
     def _insert_metadata(self, structure, metainfo, counter):
         datasets = [
             self._create_dataset("title", metainfo[("Exp", "run_title")][0]),
+            # TODO: rename `experiment_identifier` to `proposal_id`
+            # Despite its name, this holds the parent proposal id (123456).
             self._create_dataset(
                 "experiment_identifier", metainfo[("Exp", "proposal")][0]
+            ),
+            self._create_dataset(
+                "experiment_id", metainfo.get(("Exp", "experiment"), [""])[0]
             ),
             self._create_dataset(
                 "experiment_description", metainfo[("Exp", "title")][0]

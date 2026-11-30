@@ -22,6 +22,7 @@ def _minimal_metainfo(counter: int = 1) -> dict:
     return {
         ("Exp", "run_title"): ["Test run"],
         ("Exp", "proposal"): ["P-001"],
+        ("Exp", "experiment"): ["P-001-1"],
         ("Exp", "title"): ["Beamtime Title"],
         ("Exp", "scripts"): ["import foo\nrun()"],
         ("Exp", "job_id"): "uuid-123",
@@ -140,6 +141,7 @@ class TestNexusStructureJsonFile(TestCase):
 
         assert val_of("title") == "Test run"
         assert val_of("experiment_identifier") == "P-001"
+        assert val_of("experiment_id") == "P-001-1"
         assert val_of("experiment_description") == "Beamtime Title"
         assert val_of("scripts") == "import foo\nrun()"
         assert val_of("entry_identifier") == "7"
