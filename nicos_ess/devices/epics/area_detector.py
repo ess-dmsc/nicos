@@ -387,6 +387,106 @@ class TimepixDetector(AreaDetector):
             settable=True,
             volatile=True,
         ),
+        "max_photons": Param(
+            "Maximum number of photons for a neutron.",
+            type=int,
+            settable=True,
+            volatile=True,
+        ),
+        "max_psd": Param(
+            "Maximum pulse shape discrimination value for a neutron.",
+            type=float,
+            settable=True,
+            volatile=True,
+        ),
+        "photon_max_pixel_distance": Param(
+            "Maximum distance in pixels between pixels of the same photon.",
+            type=float,
+            settable=True,
+            volatile=True,
+        ),
+        "photon_max_pixel_time_gap": Param(
+            "Maximum time between pixels of the same photon.",
+            type=float,
+            unit="s",
+            settable=True,
+            volatile=True,
+        ),
+        "photon_min_pixels": Param(
+            "Minimum number of pixels for a photon.",
+            type=int,
+            settable=True,
+            volatile=True,
+        ),
+        "photon_max_pixels": Param(
+            "Maximum number of pixels for a photon.",
+            type=int,
+            settable=True,
+            volatile=True,
+        ),
+        "use_tdc1": Param(
+            "Whether EMPIR uses TDC1 when it turns pixels into photons.",
+            type=bool,
+            settable=True,
+            volatile=True,
+        ),
+        "event_max_photon_distance": Param(
+            "Maximum distance in pixels between photons of the same event.",
+            type=float,
+            settable=True,
+            volatile=True,
+        ),
+        "event_max_photon_time_gap": Param(
+            "Maximum time between photons of the same event.",
+            type=float,
+            unit="s",
+            settable=True,
+            volatile=True,
+        ),
+        "event_max_duration": Param(
+            "Maximum duration of an event.",
+            type=float,
+            unit="s",
+            settable=True,
+            volatile=True,
+        ),
+        "event_time_window_extension": Param(
+            "Extension of the event time window.",
+            type=float,
+            settable=True,
+            volatile=True,
+        ),
+        "image_size_x": Param(
+            "Size of the EMPIR image in x.",
+            type=int,
+            settable=True,
+            volatile=True,
+        ),
+        "image_size_y": Param(
+            "Size of the EMPIR image in y.",
+            type=int,
+            settable=True,
+            volatile=True,
+        ),
+        "image_time_resolution": Param(
+            "Time resolution of the EMPIR image.",
+            type=float,
+            unit="s",
+            settable=True,
+            volatile=True,
+        ),
+        "image_time_limit": Param(
+            "Time limit of the EMPIR image.",
+            type=int,
+            settable=True,
+            volatile=True,
+        ),
+        "external_trigger_reference": Param(
+            "External trigger time reference for the EMPIR image.",
+            type=str,
+            settable=True,
+            volatile=True,
+        ),
     }
 
     def doPreinit(self, mode):
@@ -416,6 +516,22 @@ class TimepixDetector(AreaDetector):
         self._record_fields["path_last_added"] = "PathLastAdded"
         self._record_fields["min_photons"] = "EvFlit_PhMin"
         self._record_fields["min_psd"] = "EvFlit_PsdMin"
+        self._record_fields["max_photons"] = "EvFlit_PhMax"
+        self._record_fields["max_psd"] = "EvFlit_PsdMax"
+        self._record_fields["photon_max_pixel_distance"] = "PxPh_dSpace"
+        self._record_fields["photon_max_pixel_time_gap"] = "PxPh_dTime"
+        self._record_fields["photon_min_pixels"] = "PxPh_NPixMin"
+        self._record_fields["photon_max_pixels"] = "PxPh_NPixMax"
+        self._record_fields["use_tdc1"] = "PxPh_Tdc1"
+        self._record_fields["event_max_photon_distance"] = "PhEv_dSpace"
+        self._record_fields["event_max_photon_time_gap"] = "PhEv_dTime"
+        self._record_fields["event_max_duration"] = "PhEv_DurMax"
+        self._record_fields["event_time_window_extension"] = "PhEv_dTimeExt"
+        self._record_fields["image_size_x"] = "EvImg_SizeX"
+        self._record_fields["image_size_y"] = "EvImg_SizeY"
+        self._record_fields["image_time_resolution"] = "EvImg_TimeRes"
+        self._record_fields["image_time_limit"] = "EvImg_TimeLimit"
+        self._record_fields["external_trigger_reference"] = "EvImg_ExtTrig"
         self._record_fields["first_trigger"] = "FirstTrigger"
         self._record_fields["ts_ready"] = "TSReady"
 
@@ -502,6 +618,102 @@ class TimepixDetector(AreaDetector):
 
     def doWriteMin_Psd(self, value):
         self._put_pv("min_psd", value)
+
+    def doReadMax_Photons(self):
+        return self._get_pv("max_photons")
+
+    def doWriteMax_Photons(self, value):
+        self._put_pv("max_photons", value)
+
+    def doReadMax_Psd(self):
+        return self._get_pv("max_psd")
+
+    def doWriteMax_Psd(self, value):
+        self._put_pv("max_psd", value)
+
+    def doReadPhoton_Max_Pixel_Distance(self):
+        return self._get_pv("photon_max_pixel_distance")
+
+    def doWritePhoton_Max_Pixel_Distance(self, value):
+        self._put_pv("photon_max_pixel_distance", value)
+
+    def doReadPhoton_Max_Pixel_Time_Gap(self):
+        return self._get_pv("photon_max_pixel_time_gap")
+
+    def doWritePhoton_Max_Pixel_Time_Gap(self, value):
+        self._put_pv("photon_max_pixel_time_gap", value)
+
+    def doReadPhoton_Min_Pixels(self):
+        return self._get_pv("photon_min_pixels")
+
+    def doWritePhoton_Min_Pixels(self, value):
+        self._put_pv("photon_min_pixels", value)
+
+    def doReadPhoton_Max_Pixels(self):
+        return self._get_pv("photon_max_pixels")
+
+    def doWritePhoton_Max_Pixels(self, value):
+        self._put_pv("photon_max_pixels", value)
+
+    def doReadUse_Tdc1(self):
+        return bool(self._get_pv("use_tdc1"))
+
+    def doWriteUse_Tdc1(self, value):
+        self._put_pv("use_tdc1", int(value))
+
+    def doReadEvent_Max_Photon_Distance(self):
+        return self._get_pv("event_max_photon_distance")
+
+    def doWriteEvent_Max_Photon_Distance(self, value):
+        self._put_pv("event_max_photon_distance", value)
+
+    def doReadEvent_Max_Photon_Time_Gap(self):
+        return self._get_pv("event_max_photon_time_gap")
+
+    def doWriteEvent_Max_Photon_Time_Gap(self, value):
+        self._put_pv("event_max_photon_time_gap", value)
+
+    def doReadEvent_Max_Duration(self):
+        return self._get_pv("event_max_duration")
+
+    def doWriteEvent_Max_Duration(self, value):
+        self._put_pv("event_max_duration", value)
+
+    def doReadEvent_Time_Window_Extension(self):
+        return self._get_pv("event_time_window_extension")
+
+    def doWriteEvent_Time_Window_Extension(self, value):
+        self._put_pv("event_time_window_extension", value)
+
+    def doReadImage_Size_X(self):
+        return self._get_pv("image_size_x")
+
+    def doWriteImage_Size_X(self, value):
+        self._put_pv("image_size_x", value)
+
+    def doReadImage_Size_Y(self):
+        return self._get_pv("image_size_y")
+
+    def doWriteImage_Size_Y(self, value):
+        self._put_pv("image_size_y", value)
+
+    def doReadImage_Time_Resolution(self):
+        return self._get_pv("image_time_resolution")
+
+    def doWriteImage_Time_Resolution(self, value):
+        self._put_pv("image_time_resolution", value)
+
+    def doReadImage_Time_Limit(self):
+        return self._get_pv("image_time_limit")
+
+    def doWriteImage_Time_Limit(self, value):
+        self._put_pv("image_time_limit", value)
+
+    def doReadExternal_Trigger_Reference(self):
+        return self._get_pv("external_trigger_reference", as_string=True)
+
+    def doWriteExternal_Trigger_Reference(self, value):
+        self._put_pv("external_trigger_reference", value)
 
     def doReadAcquiretime(self):
         return self._get_pv("acquire_time_rbv")
