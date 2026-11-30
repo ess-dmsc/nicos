@@ -69,6 +69,7 @@ devices = dict(
         unit="",
         event_schema="ev44",
         hist_schema="hs01",
+        timeoutinterval=30,
         command_topic="dream_jbi_commands",
         response_topic="dream_jbi_responses",
         statustopic=["dream_jbi_heartbeat"],

@@ -56,6 +56,7 @@ devices = dict(
         timers=["timer"],
         counters=["pulse_counter", "pulse_charge_counter"],
         hist_schema="hs01",
+        timeoutinterval=30,
     ),
 )
 

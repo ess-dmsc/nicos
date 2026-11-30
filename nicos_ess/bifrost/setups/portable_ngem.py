@@ -25,6 +25,7 @@ devices = dict(
         unit="",
         event_schema="ev44",
         hist_schema="hs01",
+        timeoutinterval=30,
         command_topic=f"{INSTRUMENT}_jbi_commands",
         response_topic=f"{INSTRUMENT}_jbi_responses",
         statustopic=[f"{INSTRUMENT}_jbi_heartbeat"],
