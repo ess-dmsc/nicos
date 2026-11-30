@@ -7,24 +7,24 @@ camera_device_pv_root = "NDet-OrcF43:"
 camera_ndplugin_pv_root = "image1:"
 camera_kafkaplugin_pv_root = "Kfk1:"
 camera_schemasplugin_pv_root = "Schema:"
-water_cooler_pv_root = "ODIN-DtCMOS:NDet-FTCtrl-001:"
+water_cooler_pv_root = "ODIN-DtCMOS:WtrC-TE-001:"
 
 devices = dict(
-    # watercooler_mode=device(
-    #     "nicos_ess.devices.epics.pva.EpicsMappedMoveable",
-    #     description="The water cooler mode.",
-    #     readpv=f"{water_cooler_pv_root}Mode-R",
-    #     writepv=f"{water_cooler_pv_root}Mode-S",
-    #     visibility=(),
-    # ),
-    # watercooler_temperature=device(
-    #     "nicos_ess.devices.epics.pva.EpicsAnalogMoveable",
-    #     description="The water cooler temperature.",
-    #     readpv=f"{water_cooler_pv_root}Temperature-R",
-    #     writepv=f"{water_cooler_pv_root}TemperatureSP0-S",
-    #     targetpv=f"{water_cooler_pv_root}TemperatureSP0-R",
-    #     visibility=(),
-    # ),
+    watercooler_mode=device(
+        "nicos_ess.devices.epics.pva.EpicsMappedMoveable",
+        description="The water cooler mode.",
+        readpv=f"{water_cooler_pv_root}Mode-R",
+        writepv=f"{water_cooler_pv_root}Mode-S",
+        visibility=(),
+    ),
+    watercooler_temperature=device(
+        "nicos_ess.devices.epics.pva.EpicsAnalogMoveable",
+        description="The water cooler temperature.",
+        readpv=f"{water_cooler_pv_root}Temperature-R",
+        writepv=f"{water_cooler_pv_root}TemperatureSP0-S",
+        targetpv=f"{water_cooler_pv_root}TemperatureSP0-R",
+        visibility=(),
+    ),
     orca_camera=device(
         "nicos_ess.devices.epics.area_detector.OrcaFlash4",
         description="The light tomography Orca camera.",
@@ -37,8 +37,8 @@ devices = dict(
         monitor=True,
         pollinterval=0.5,
         maxage=None,
-        # watercooler_mode="watercooler_mode", # wait for the julabo
-        # watercooler_temperature="watercooler_temperature", # wait for the julabo
+        watercooler_mode="watercooler_mode",
+        watercooler_temperature="watercooler_temperature",
     ),
     orca_chip_temperature=device(
         "nicos_ess.devices.epics.pva.EpicsReadable",
