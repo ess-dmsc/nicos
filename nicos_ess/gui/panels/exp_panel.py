@@ -336,7 +336,9 @@ class ExpPanel(PanelBase):
         self.contacts_model.raw_data = deepcopy(contacts or [{}])
 
     def choose_proposal(self, proposals):
-        dlg = dialogFromUi(self, "panels/setup_exp_proposal.ui")
+        dlg = dialogFromUi(
+            self, findResource("nicos_ess/gui/panels/ui_files/proposal_picker.ui")
+        )
         dlg.list.setItemDelegate(ProposalDelegate(dlg))
         for prop in proposals:
             prop_copy = deepcopy(prop)
