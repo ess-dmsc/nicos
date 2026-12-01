@@ -241,7 +241,7 @@ class NexusStructureJsonFile(NexusStructureProvider):
         self._refresh_map(structure)
 
         structure = self._insert_users(structure, metainfo)
-        structure = self._insert_samples(structure, metainfo)
+        structure = self._insert_sample(structure, metainfo)
         return structure
 
     def _insert_extra_devices(self, structure):
@@ -369,35 +369,25 @@ class NexusStructureJsonFile(NexusStructureProvider):
             temp.append(result)
         return temp
 
-    def _generate_samples_group_list(self, entities, skip_keys=None):
-        children = []
-        if entities:
-            for n, v in entities.items():
-                if skip_keys and n in skip_keys:
-                    continue
-                children.append(
-                    {
-                        "module": "dataset",
-                        "config": {"name": n, "values": v, "dtype": "string"},
-                    }
-                )
-        return children
+    def _generate_samples_group_list(self, entities):
+        """Generate JSON structure for each entity (property)."""
+        return [
+            {"module": "dataset", "config": {"name": n, "values": v, "dtype": "string"}}
+            for n, v in entities.items()
+        ]
 
     def _generate_samples_link_list(self, entities):
-        children = []
-        if entities:
-            for n, p in entities.items():
-                children.append(
-                    {
-                        "module": "link",
-                        "config": {"name": n, "type": "NXlink", "source": p},
-                    }
-                )
-        return children
+        """Generate JSON structure for the links to the given entities."""
+        return [
+            {"module": "link", "config": {"name": n, "type": "NXlink", "source": p}}
+            for n, p in entities.items()
+        ]
 
-    def _insert_samples(self, structure, metainfo):
+    def _insert_sample(self, structure, metainfo):
+
         all_samples = metainfo.get(("Sample", "samples"))
         if not all_samples:
+            self.log.warning("No samples are defined for this experiment")
             return structure
 
         instrument = self._get_instrument_name(structure)
@@ -407,47 +397,16 @@ class NexusStructureJsonFile(NexusStructureProvider):
             )
         else:
             sample_name = metainfo.get(("Sample", "samplename"), [None])[0]
-        if sample_name in [None, ""]:
-            self.log.error("Error! Did you forget to set a sample?")
+        if not sample_name:
+            self.log.warning("Warning! Did you forget to set a sample?")
 
         sample_info = self._get_sample_info(all_samples, sample_name)
-        samples_list = self._generate_samples_group_list(
-            sample_info, skip_keys=["number_of"]
+        samples_list = (
+            self._generate_samples_group_list(sample_info) if sample_info else []
         )
 
-        nxinstrument_structure = None
-        try:
-            nxinstrument_structure = self._get_node(
-                structure, "/entry/instrument", refresh_on_miss=False
-            )
-        except KeyError:
-            nxinstrument_structure = self._find_nxinstrument(structure)
-
-        link_info = {
-            "temperature": metainfo.get(("Sample", "temperature")),
-            "electric_field": metainfo.get(("Sample", "electric_field")),
-            "magnetic_field": metainfo.get(("Sample", "magnetic_field")),
-        }
-        for field_name, field_metainfo in link_info.items():
-            if not field_metainfo:
-                continue
-            value = field_metainfo[0]
-            dev_path = self._find_device_path(nxinstrument_structure, value)
-
-            if not dev_path:
-                self.log.debug(
-                    f"Sample field '{field_name}' cannot be linked to device "
-                    f"'{value}' since device is not in structure. Skipping."
-                )
-                continue
-
-            field_dict = (
-                {field_name: f"/entry/{'/'.join(dev_path)}"}
-                if dev_path
-                else {field_name: value}
-            )
-
-            samples_list.extend(self._generate_samples_link_list(field_dict))
+        # Generate links for the sample properties to their respective devices
+        samples_list += self._generate_sample_property_links(structure, metainfo)
 
         if not samples_list:
             return structure
@@ -480,25 +439,42 @@ class NexusStructureJsonFile(NexusStructureProvider):
         )
         return structure
 
+    def _generate_sample_property_links(self, structure, metainfo):
+        """Link the sample properties to their devices if present in the structure."""
+        nxinstrument = self._find_nxinstrument(structure)
+        links = {}
+        for property_name in ("temperature", "electric_field", "magnetic_field"):
+            property_metainfo = metainfo.get(("Sample", property_name))
+            if not property_metainfo:
+                continue
+            device = property_metainfo[0]
+            device_path = self._find_device_path(nxinstrument, device)
+            if device_path:
+                links[property_name] = "/entry/" + "/".join(device_path)
+            else:
+                self.log.debug(
+                    f"Sample field '{property_name}' cannot be linked to device "
+                    f"'{device}' since device is not in structure. Skipping."
+                )
+        return self._generate_samples_link_list(links)
+
     def _get_sample_name_from_sample_changer(self, samples, metainfo):
-        current_position = metainfo.get(("sample_changer", "value"))[0]
+        "Loki specific sample name extraction"
+        current_position = metainfo[("sample_changer", "value")][0]
         for sample in samples[0].values():
-            if sample.get("position") == current_position:
+            if sample["position"] == current_position:
                 return sample.get("samplename")
-        else:
-            return None
+        return None
 
     def _get_sample_info(self, samples, sample_name):
-        sample_info = None
         for sample in samples[0].values():
             if sample.get("samplename") == sample_name:
                 sample_info = sample.copy()
                 # translate keys between NICOS's 'samplename' and 'name' in NeXuS
                 sample_info["name"] = sample_info.pop("samplename")
-                break
-        if sample_info and "position" in sample_info:
-            del sample_info["position"]
-        return sample_info
+                sample_info.pop("position", None)
+                return sample_info
+        return None
 
     def _get_instrument_name(self, structure):
         mapping = build_named_index_map(structure)

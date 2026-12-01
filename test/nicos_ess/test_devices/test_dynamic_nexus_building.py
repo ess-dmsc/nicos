@@ -10,7 +10,6 @@ from nicos_ess.utilities.json_utils import (
     build_named_index_map,
     get_by_named_path,
 )
-from test.utils import ErrorLogged
 
 try:
     from unittest import TestCase, mock
@@ -499,7 +498,7 @@ class TestDynamicNexusBuilding(TestCase):
         metainfo = _minimal_metainfo(counter)
         metainfo[("Sample", "samples")] = (samples, str(samples), "", "sample")
         metainfo[("Sample", "samplename")] = (samplename, str(samplename), "", "sample")
-        with pytest.raises(ErrorLogged, match="forget to set a sample"):
+        with self.log.assert_warns("forget to set a sample"):
             self.nexus.get_structure(metainfo, counter)
 
     def test_empty_sample(self):
@@ -509,7 +508,7 @@ class TestDynamicNexusBuilding(TestCase):
         metainfo = _minimal_metainfo(counter)
         metainfo[("Sample", "samples")] = (samples, str(samples), "", "sample")
         metainfo[("Sample", "samplename")] = (samplename, str(samplename), "", "sample")
-        with pytest.raises(ErrorLogged, match="forget to set a sample"):
+        with self.log.assert_warns("forget to set a sample"):
             self.nexus.get_structure(metainfo, counter)
 
     def test_add_sample_name_from_thermostated_cell_holder(self):
@@ -606,7 +605,7 @@ class TestDynamicNexusBuilding(TestCase):
             {"type": "blank", "positions": [], "labels": []},
         ]
 
-        with pytest.raises(ErrorLogged, match="forget to set a sample"):
+        with self.log.assert_warns("forget to set a sample"):
             self.nexus.get_structure(metainfo, counter)
 
     def _load_ngem_nexus(self):
