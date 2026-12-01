@@ -67,9 +67,12 @@ main_window = vbox(
                         ),
                     ),
                 ),  # vsplit
-                panel(
-                    "nicos_ess.gui.panels.devices.DevicesPanel",
-                    dockpos="right",
+                vbox(
+                    panel("nicos_ess.gui.panels.quick_sample.QuickSamplePanel"),
+                    panel(
+                        "nicos_ess.gui.panels.devices.DevicesPanel",
+                        dockpos="right",
+                    ),
                 ),
             ),  # hsplit
         ),
