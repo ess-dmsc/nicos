@@ -232,7 +232,7 @@ class LokiSampleHolderPanel(PanelBase):
 
     def _configure_sample_table(self):
         columns = {
-            "Name": "name",
+            "Name": "samplename",
             "Formula": "formula",
             "Concentration": "concentration",
             "Thickness": "thickness",

@@ -37,15 +37,15 @@ class Script:
         return f'do_sans_trans({sans_duration}, "{sans_duration_type}"{monitor_str})\n'
 
     def _start_sample(self, row_values):
-        script = f"# Sample = {row_values['sample']['name']}\n"
+        script = f"# Sample = {row_values['sample']['samplename']}\n"
         script += self._get_command(row_values.get("pre-command"))
-        script += f'SelectSample("{row_values["sample"]["name"]}")\n'
+        script += f'SelectSample("{row_values["sample"]["samplename"]}")\n'
         script += f'move(positioner, "{row_values["position"]}")\n'
         script += self._get_temperature(row_values.get("temperature"))
         return script
 
     def _start_nexus(self, row_values):
-        return f'with nexusfile_open("run_{row_values["sample"]["name"]}"):\n'
+        return f'with nexusfile_open("run_{row_values["sample"]["samplename"]}"):\n'
 
     def _finish_sample(self, row_values):
         return self._get_command(row_values.get("post-command")) + "\n"
