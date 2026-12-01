@@ -61,6 +61,7 @@ from nicos.utils import (
     importString,
     parseConnectionString,
 )
+from nicos_ess.gui.device_control import DeviceControl
 from nicos_ess.gui.dialogs.auth import ConnectionDialog
 from nicos_ess.gui.dialogs.settings import SettingsDialog
 from nicos_ess.gui.utils import get_icon
@@ -181,6 +182,7 @@ class MainWindow(DlgUtils, QMainWindow):
 
         # data handling setup
         self.data = DataHandler(self.client)
+        self.device_control = DeviceControl(self)
 
         # panel configuration
         self.gui_conf = gui_conf

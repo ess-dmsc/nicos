@@ -1,28 +1,19 @@
 """NICOS GUI panel with a list of all devices."""
 
-from logging import WARNING
-
-from nicos.clients.gui.dialogs.error import ErrorDialog
-from nicos.clients.gui.panels import Panel, showPanel
-from nicos.clients.gui.utils import ScriptExecQuestion, loadUi
+from nicos.clients.gui.panels import Panel
+from nicos.clients.gui.utils import loadUi
 from nicos.core.status import BUSY, ERROR, OK, UNKNOWN, WARN
 from nicos.guisupport.qt import (
     QByteArray,
     QIcon,
     QInputDialog,
     QMenu,
-    QMessageBox,
     Qt,
     QTreeWidgetItem,
     pyqtSlot,
 )
 from nicos.protocols.cache import OP_TELL, cache_dump, cache_load
 from nicos.utils import AttrDict, findResource
-from nicos_ess.gui.dialogs.cetoni_pump import CetoniLinkedDialog
-from nicos_ess.gui.dialogs.chopper import ChopperDialog
-from nicos_ess.gui.dialogs.control import ControlDialog
-from nicos_ess.gui.dialogs.motor import MotorDialog
-from nicos_ess.gui.dialogs.sample import SampleDialog
 from nicos_ess.gui.panels.utils import (
     attach_status_resources,
 )
@@ -198,24 +189,14 @@ class DevicesPanel(Panel):
         self._dev2setup = {}
         self._setupinfo = {}
 
-        self._control_dialogs = {}
         self._show_lowlevel = self.mainwindow.expertmode
-
-        # daemon request ID of last command executed from this panel
-        # (used to display messages from this command)
-        self._current_status = "idle"
-        self._exec_reqid = None
-        self._error_window = None
+        self.control = self.mainwindow.device_control
 
         client.connected.connect(self.on_client_connected)
         client.disconnected.connect(self.on_client_disconnected)
         client.cache.connect(self.on_client_cache)
         client.device.connect(self.on_client_device)
         client.setup.connect(self.on_client_setup)
-        client.message.connect(self.on_client_message)
-
-    def updateStatus(self, status, exception=False):
-        self._current_status = status
 
     def saveSettings(self, settings):
         settings.setValue("headers", self.tree.header().saveState())
@@ -279,11 +260,6 @@ class DevicesPanel(Panel):
         for devname, error in faildevdict.items():
             self._create_device_item(devname, failure=error)
 
-        # close all control dialogs for now nonexisting devices
-        for ldevname in list(self._control_dialogs):
-            if ldevname not in self._devitems:
-                self._control_dialogs[ldevname].close()
-
         # add all toplevel items to the tree, sorted
         for citem in self._catitems.values():
             citem.setExpanded(True)
@@ -295,24 +271,6 @@ class DevicesPanel(Panel):
 
     def on_client_disconnected(self):
         self.clear()
-
-    def on_client_message(self, message):
-        # show warnings and errors emitted by the current command in a window
-        if message[5] != self._exec_reqid or message[2] < WARNING:
-            return
-        msg = f"{message[0]}: {message[3].strip()}"
-        if self._error_window is None:
-
-            def reset_errorwindow():
-                self._error_window = None
-
-            self._error_window = ErrorDialog(self)
-            self._error_window.accepted.connect(reset_errorwindow)
-            self._error_window.addMessage(msg)
-            self._error_window.show()
-        else:
-            self._error_window.addMessage(msg)
-            self._error_window.activateWindow()
 
     def _read_setup_info(self, setuplists=None):
         if setuplists is None:
@@ -467,8 +425,6 @@ class DevicesPanel(Panel):
         ldevname, subkey = key.rsplit("/", 1)
         if ldevname not in self._devinfo:
             return
-        if ldevname in self._control_dialogs:
-            self._control_dialogs[ldevname].on_cache_params(subkey, value)
         devitem = self._devitems[ldevname]
         devinfo = self._devinfo[ldevname]
         if devinfo.failure:
@@ -586,10 +542,6 @@ class DevicesPanel(Panel):
                     self.col_index["VALUE"], value
                 )
 
-        # If a dialog is open pass the changes to it.
-        if ldevname in self._control_dialogs:
-            self._control_dialogs[ldevname].on_cache(time, subkey, op, value)
-
     def on_tree_itemExpanded(self, item):
         if item.type() == SETUP_TYPE:
             item.setText(self.col_index["VALUE"], "")
@@ -637,7 +589,7 @@ class DevicesPanel(Panel):
     @pyqtSlot()
     def on_actionRetryCreate_triggered(self):
         if self._menu_dev:
-            self.exec_command(f"CreateDevice({self._menu_dev!r})")
+            self.control.run(f"CreateDevice({self._menu_dev!r})")
 
     @pyqtSlot()
     def on_actionShutDown_triggered(self):
@@ -649,12 +601,12 @@ class DevicesPanel(Panel):
             if self.askQuestion(
                 "This will unload the device until the setup is loaded again. Proceed?"
             ):
-                self.exec_command(f"RemoveDevice({self._menu_dev!r})", ask_queue=False)
+                self.control.run(f"RemoveDevice({self._menu_dev!r})", ask_queue=False)
 
     @pyqtSlot()
     def on_actionReset_triggered(self):
         if self._menu_dev:
-            self.exec_command(f"reset({self._menu_dev!r})")
+            self.control.run(f"reset({self._menu_dev!r})")
 
     @pyqtSlot()
     def on_actionFix_triggered(self):
@@ -664,22 +616,22 @@ class DevicesPanel(Panel):
             )
             if not ok:
                 return
-            self.exec_command(f"fix({self._menu_dev!r}, {reason!r})")
+            self.control.run(f"fix({self._menu_dev!r}, {reason!r})")
 
     @pyqtSlot()
     def on_actionRelease_triggered(self):
         if self._menu_dev:
-            self.exec_command(f"release({self._menu_dev!r})")
+            self.control.run(f"release({self._menu_dev!r})")
 
     @pyqtSlot()
     def on_actionStop_triggered(self):
         if self._menu_dev:
-            self.exec_command(f"stop({self._menu_dev!r})", immediate=True)
+            self.control.run(f"stop({self._menu_dev!r})", immediate=True)
 
     @pyqtSlot()
     def on_actionMove_triggered(self):
         if self._menu_dev:
-            self._open_control_dialog(self._menu_dev)
+            self.control.open_dialog(self._menu_dev)
 
     @pyqtSlot()
     def on_actionHelp_triggered(self):
@@ -689,7 +641,7 @@ class DevicesPanel(Panel):
     @pyqtSlot()
     def on_actionPlotHistory_triggered(self):
         if self._menu_dev:
-            self.plot_history(self._menu_dev)
+            self.control.plot_history(self._menu_dev)
 
     def on_tree_itemActivated(self, item, column):
         if item.type() == DEVICE_TYPE:
@@ -701,85 +653,8 @@ class DevicesPanel(Panel):
                     f"the following error:\n\n{failure}\n\nDo you "
                     "want to retry creating it?"
                 ):
-                    self.exec_command(f"CreateDevice({devname!r})")
+                    self.control.run(f"CreateDevice({devname!r})")
             else:
-                self._open_control_dialog(devname)
+                self.control.open_dialog(devname)
         elif item.type() == PARAM_TYPE:
-            devname = item.parent().text(self.col_index["NAME"])
-            dlg = self._open_control_dialog(devname)
-            dlg.editParam(item.text(self.col_index["NAME"]))
-
-    def _open_control_dialog(self, devname):
-        ldevname = devname.lower()
-        if ldevname in self._control_dialogs:
-            dlg = self._control_dialogs[ldevname]
-            if dlg.isVisible():
-                dlg.activateWindow()
-                return dlg
-        devinfo = self._devinfo[ldevname]
-        item = self._devitems[ldevname]
-
-        classes = self.client.eval(f"session.getDevice({devname!r}).classes", [])
-
-        if (
-            "nicos_ess.devices.epics.pva.motor.EpicsMotor" in classes
-            and "nicos_ess.devices.epics.pva.motor.EpicsJogMotor" not in classes
-        ):
-            dlg = MotorDialog(
-                self, devname, devinfo, item, self.log, self._show_lowlevel
-            )
-        elif classes and classes[0] in (
-            "nicos_ess.devices.epics.chopper.EssChopper",
-            "nicos_ess.devices.epics.chopper.EssT0Chopper",
-        ):
-            dlg = ChopperDialog(
-                self, devname, devinfo, item, self.log, self._show_lowlevel
-            )
-        elif (
-            classes
-            and classes[0] == "nicos_ess.loki.devices.cetoni_pump.CetoniPumpLinkedMode"
-        ):
-            dlg = CetoniLinkedDialog(
-                self, devname, devinfo, item, self.log, self._show_lowlevel
-            )
-        elif classes and classes[0] == "nicos_ess.devices.sample.EssSample":
-            dlg = SampleDialog(
-                self, devname, devinfo, item, self.log, self._show_lowlevel
-            )
-        else:
-            dlg = ControlDialog(
-                self, devname, devinfo, item, self.log, self._show_lowlevel
-            )
-        dlg.closed.connect(self._control_dialog_closed)
-        dlg.rejected.connect(dlg.close)
-        self._control_dialogs[ldevname] = dlg
-        dlg.show()
-        return dlg
-
-    def _control_dialog_closed(self, ldevname):
-        dlg = self._control_dialogs.pop(ldevname, None)
-        if dlg:
-            dlg.deleteLater()
-
-    # API shared with ControlDialog
-    def exec_command(self, command, ask_queue=True, immediate=False):
-        if ask_queue and not immediate and self._current_status != "idle":
-            qwindow = ScriptExecQuestion()
-            result = qwindow.exec()
-            if result == QMessageBox.StandardButton.Cancel:
-                return
-            elif result == QMessageBox.StandardButton.Apply:
-                immediate = True
-        if immediate:
-            self.client.tell("exec", command)
-            self._exec_reqid = None  # no request assigned to this command
-        else:
-            self._exec_reqid = self.client.run(command)
-
-    def plot_history(self, dev):
-        if self.mainwindow.history_wintype is not None:
-            win = self.mainwindow.createWindow(self.mainwindow.history_wintype)
-            if win:
-                panel = win.getPanel("History viewer")
-                panel.newView(dev)
-                showPanel(panel)
+            self.control.open_dialog(item.parent().text(self.col_index["NAME"]))

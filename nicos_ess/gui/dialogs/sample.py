@@ -1,27 +1,21 @@
 from nicos.clients.gui.utils import loadUi
 from nicos.guisupport.qt import (
-    QDialog,
     QHeaderView,
     QStandardItem,
     QStandardItemModel,
-    pyqtSignal,
     pyqtSlot,
 )
-from nicos.protocols.cache import OP_TELL, cache_load
 from nicos.utils import findResource
+from nicos_ess.gui.dialogs.device_dialog import DeviceDialog
 
 
-class SampleDialog(QDialog):
+class SampleDialog(DeviceDialog):
     """Dialog to view the current sample and select another one."""
 
-    closed = pyqtSignal(object)
-
-    def __init__(self, parent, devname, devinfo, devitem, log, expert):
-        super().__init__(parent)
+    def __init__(self, control, devname, parent=None):
+        DeviceDialog.__init__(self, control, devname, parent)
         loadUi(self, findResource("nicos_ess/gui/panels/ui_files/sample.ui"))
 
-        self.devices_panel = parent
-        self.devname = devname
         self.samples = {}
         self.current_sample_number = None
 
@@ -33,9 +27,8 @@ class SampleDialog(QDialog):
             0, QHeaderView.ResizeMode.Interactive
         )
 
-        params = parent.client.getDeviceParams(devname)
-        self._set_samples(params.get("samples", {}))
-        self._show_sample(params.get("samplenumber"))
+        self._set_samples(self.params.get("samples", {}))
+        self._show_sample(self.params.get("samplenumber"))
         self.resize(self.width(), self.sizeHint().height())
 
     def _set_samples(self, samples):
@@ -65,12 +58,12 @@ class SampleDialog(QDialog):
     def on_set_btn_clicked(self):
         sample_number = self.samples_combo.currentData()
         if sample_number is not None:
-            self.devices_panel.exec_command(f"{self.devname}.select({sample_number!r})")
+            self.exec_command(f"{self.devname}.select({sample_number!r})")
 
     @pyqtSlot()
     def on_clear_sample_btn_clicked(self):
         dev = self.devname
-        self.devices_panel.exec_command(
+        self.exec_command(
             f"{dev}.samplenumber = None; {dev}.samplename = ''; {dev}.poll()"
         )
 
@@ -78,20 +71,13 @@ class SampleDialog(QDialog):
     def on_close_btn_clicked(self):
         self.close()
 
-    def on_cache_params(self, subkey, value):
-        if subkey != "samples" or not value:
-            return
-        # keep a pick the user has not applied yet
-        pending = self.samples_combo.currentData()
-        self._set_samples(cache_load(value))
-        self._show_sample(self.current_sample_number)
-        if pending in self.samples:
-            self.samples_combo.setCurrentIndex(self.samples_combo.findData(pending))
-
-    def on_cache(self, time, subkey, op, value):
-        if op == OP_TELL and value and subkey == "samplenumber":
-            self._show_sample(cache_load(value))
-
-    def closeEvent(self, event):
-        event.accept()
-        self.closed.emit(self.devname.lower())
+    def on_param_changed(self, name, value, timestamp):
+        if name == "samples":
+            # Keep a sample that the user picked but did not set yet.
+            pending = self.samples_combo.currentData()
+            self._set_samples(value)
+            self._show_sample(self.current_sample_number)
+            if pending in self.samples:
+                self.samples_combo.setCurrentIndex(self.samples_combo.findData(pending))
+        elif name == "samplenumber":
+            self._show_sample(value)

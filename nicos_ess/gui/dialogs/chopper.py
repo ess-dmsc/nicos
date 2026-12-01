@@ -1,6 +1,5 @@
 from nicos.guisupport.qt import (
     QComboBox,
-    QDialog,
     QDoubleValidator,
     QGridLayout,
     QGroupBox,
@@ -11,15 +10,12 @@ from nicos.guisupport.qt import (
     QSizePolicy,
     QSpacerItem,
     QVBoxLayout,
-    pyqtSignal,
-    sip,
 )
-from nicos.protocols.cache import cache_load
 from nicos.utils import number_types
 from nicos_ess.devices.chopper_math import phase_deg
+from nicos_ess.gui.dialogs.device_dialog import DeviceDialog
 from nicos_ess.gui.panels.parameters_table import ParametersTable
 from nicos_ess.gui.panels.utils import (
-    attach_status_resources,
     setBackgroundBrush,
     setForegroundBrush,
 )
@@ -40,30 +36,18 @@ READBACKS = {
 }
 
 
-class ChopperDialog(QDialog):
+class ChopperDialog(DeviceDialog):
     """Dialog to control an ESS chopper disc: speed and phase first, then
     parking, clearing alarms and the IOC's delay statistics."""
 
-    closed = pyqtSignal(object)
-
-    def __init__(self, parent, devname, devinfo, devitem, log, expert):
-        QDialog.__init__(self, parent)
-        attach_status_resources(self)
-        self.log = log
-        self.devices_panel = parent
-        self.client = parent.client
-        self.devname = devname
-        self.devinfo = devinfo
-        self.devitem = devitem
-        self.param_table = ParametersTable(
-            parent, self.client, self.devname, self.devices_panel
-        )
-        self.setWindowTitle(f"Control {devname}")
+    def __init__(self, control, devname, parent=None):
+        DeviceDialog.__init__(self, control, devname, parent)
+        self.param_table = ParametersTable(control, devname)
 
         self._build_ui()
         self._reinit()
 
-        if expert:
+        if self.expert:
             self.dialog_layout.insertWidget(
                 self.dialog_layout.count() - 1, self.param_table
             )
@@ -159,9 +143,7 @@ class ChopperDialog(QDialog):
         self.btn_park.clicked.connect(self._park)
         self.btn_park_angle.clicked.connect(self._park_at_angle)
         self.btn_reset.clicked.connect(self._reset)
-        self.btn_history.clicked.connect(
-            lambda: self.devices_panel.plot_history(self.devname)
-        )
+        self.btn_history.clicked.connect(self.plot_history)
         self.btn_close.clicked.connect(self.close)
 
     def _group(self, title):
@@ -204,20 +186,8 @@ class ChopperDialog(QDialog):
         return edit
 
     def _reinit(self):
-        if sip.isdeleted(self.devitem):
-            self.devitem = self.devices_panel._devitems.get(self.devname.lower())
-            if self.devitem is None:
-                self.close()
-                return
-
-        self.params = self.client.getDeviceParams(self.devname)
         self.param_table.set_params(
             self.params, self.client.getDeviceParamInfo(self.devname)
-        )
-        self.devrepr = (
-            repr(self.devname)
-            if "namespace" not in self.params.get("visibility", ("namespace",))
-            else self.devname
         )
 
         self.description.setText(self.params.get("description", ""))
@@ -229,7 +199,7 @@ class ChopperDialog(QDialog):
         )
         self.speed_target.setCurrentIndex(-1)
         self.state.setText(str(self.params.get("state", "")))
-        self._update_status(*self.devinfo.status)
+        self._update_status(*self.status)
         for param in READBACKS:
             self._update_param(param, self.params.get(param))
         self._motion = {key: self.params.get(key) for key in MOTION_KEYS}
@@ -272,9 +242,6 @@ class ChopperDialog(QDialog):
                 "" if value is None else f"{value} {unit}".strip()
             )
 
-    def _exec(self, command):
-        self.devices_panel.exec_command(command)
-
     def _target(self, edit):
         try:
             return float(edit.text())
@@ -283,43 +250,37 @@ class ChopperDialog(QDialog):
 
     def _move_speed(self):
         if self.speed_target.currentIndex() >= 0:
-            self._exec(f"move({self.devrepr}.speed, {self.speed_target.currentText()})")
+            self.exec_command(
+                f"move({self.devrepr}.speed, {self.speed_target.currentText()})"
+            )
 
     def _stop_disc(self):
-        self._exec(f"move({self.devrepr}.speed, 0)")
+        self.exec_command(f"move({self.devrepr}.speed, 0)")
 
     def _move_phase(self):
         target = self._target(self.phase_target)
         if target is not None:
-            self._exec(f"move({self.devrepr}.phase, {target!r})")
+            self.exec_command(f"move({self.devrepr}.phase, {target!r})")
 
     def _park(self):
         if self.park_choice.currentIndex() >= 0:
             choice = self.park_choice.currentText()
-            self._exec(f"{self.devrepr}.park({choice!r})")
+            self.exec_command(f"{self.devrepr}.park({choice!r})")
 
     def _park_at_angle(self):
         angle = self._target(self.park_angle)
         if angle is not None:
-            self._exec(f"move({self.devrepr}.position, {angle!r})")
+            self.exec_command(f"move({self.devrepr}.position, {angle!r})")
 
     def _reset(self):
-        self._exec(f"reset({self.devrepr})")
+        self.exec_command(f"reset({self.devrepr})")
 
-    def closeEvent(self, event):
-        event.accept()
-        self.closed.emit(self.devname.lower())
-
-    def on_cache_params(self, subkey, value):
-        if subkey in MOTION_KEYS:
-            self._update_motion(subkey, cache_load(value) if value else None)
-        elif subkey == "state":
-            self.state.setText(str(cache_load(value)) if value else "")
-        elif value:
-            self._update_param(subkey, cache_load(value))
-            if subkey in self.params:
-                self.param_table.update_param(subkey, str(cache_load(value)))
-
-    def on_cache(self, time, subkey, op, value):
-        if subkey == "status":
-            self._update_status(*self.devinfo.status)
+    def on_param_changed(self, name, value, timestamp):
+        if name in MOTION_KEYS:
+            self._update_motion(name, value)
+        elif name == "state":
+            self.state.setText(str(value))
+        elif name == "status":
+            self._update_status(*value)
+        else:
+            self._update_param(name, value)

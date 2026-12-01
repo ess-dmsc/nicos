@@ -1,4 +1,4 @@
-"""The dialog that controls a device without a dialog of its own."""
+"""The default device dialog, used for devices without a dialog of their own."""
 
 from nicos.clients.gui.utils import dialogFromUi, loadUi
 from nicos.guisupport.qt import (
@@ -12,119 +12,66 @@ from nicos.guisupport.qt import (
     QPushButton,
     QSizePolicy,
     QSpacerItem,
-    pyqtSignal,
     pyqtSlot,
-    sip,
 )
 from nicos.guisupport.typedvalue import (
     DeviceParamEdit,
     DeviceValueEdit,
     EditWidget,
 )
-from nicos.protocols.cache import cache_load
 from nicos.utils import findResource
+from nicos_ess.gui.dialogs.device_dialog import DeviceDialog
 from nicos_ess.gui.dialogs.homing_check import HomingCheckDialog
 from nicos_ess.gui.panels.parameters_table import ParametersTable
 from nicos_ess.gui.panels.utils import (
-    attach_status_resources,
     convert_limit_to_string,
     setBackgroundBrush,
     setForegroundBrush,
 )
 
 
-class ControlDialog(QDialog):
+class ControlDialog(DeviceDialog):
     """Dialog opened to control and view details for one device."""
 
-    closed = pyqtSignal(object)
-
-    def __init__(self, parent, devname, devinfo, devitem, log, expert):
-        QDialog.__init__(self, parent)
+    def __init__(self, control, devname, parent=None):
+        DeviceDialog.__init__(self, control, devname, parent)
         loadUi(self, findResource("nicos_ess/gui/panels/ui_files/devices_one.ui"))
-        attach_status_resources(self)
-        self.log = log
-
-        self.col_index = {
-            "NAME": 0,
-            "VALUE": 1,
-            "TARGET": 2,
-            "STATUS": 3,
-        }
-
-        self.device_panel = parent
-        self.client = parent.client
-        self.devname = devname
-        self.devinfo = devinfo
-        self.devitem = devitem
         self.paramItems = {}
         self.moveBtn = None
         self.target = None
         self.rel_target = None
-        self.param_table = ParametersTable(
-            parent, self.client, self.devname, self.device_panel
-        )
-        self.is_expert = expert
+        self.param_table = ParametersTable(control, devname)
 
         self._reinit()
-        self._show_extension(expert)
+        self._show_extension(self.expert)
 
         if self.target:
             self.target.setFocus()
 
     def _reinit(self):
-        classes = set(self.devinfo.classes or ())
-
-        if sip.isdeleted(self.devitem):
-            # The item we're controlling has been removed from the list (e.g.
-            # due to client reconnect), get it again.
-            self.devitem = self.device_panel._devitems.get(self.devname.lower())
-            # No such device anymore...
-            if self.devitem is None:
-                self.close()
-                return
-
         self.deviceName.setText(f"Device: {self.devname}")
         self.setWindowTitle(f"Control {self.devname}")
 
         # trigger parameter poll
         self.client.eval(f"{self.devname}.asyncPollVolatileParams()", None)
 
-        # now get all cache keys pertaining to the device and set the
-        # properties we want
-        params = self.client.getDeviceParams(self.devname)
-        self.devinfo.params = self.client.getDeviceParamInfo(self.devname)
-        self.paramvalues = dict(params)
-        # Cache updates for "classes" may lag behind the dialog opening.
-        # Use cache value if present, otherwise query the live device classes
-        # so Moveable/Readable controls are initialized reliably.
-        param_classes = params.get("classes")
-        if isinstance(param_classes, str):
-            classes = {param_classes}
-        elif param_classes:
-            classes = set(param_classes)
-        elif not classes:
-            live_classes = self.client.eval(
-                f"session.getDevice({self.devname!r}).classes", []
+        params = self.params
+        self.paraminfo = self.client.getDeviceParamInfo(self.devname)
+        # The cache can lack the classes when the dialog opens, for example
+        # for an alias, so ask the device itself then.
+        classes = set(params.get("classes") or ())
+        if not classes:
+            classes = set(
+                self.client.eval(f"session.getDevice({self.devname!r}).classes", [])
+                or ()
             )
-            classes = set(live_classes or ())
-        self.devinfo.classes = classes
-        self.param_table.set_params(
-            self.paramvalues, self.devinfo.params, self.is_expert
-        )
+        self.param_table.set_params(params, self.paraminfo, self.expert)
 
         # set description label
         if params.get("description"):
             self.description.setText(params["description"])
         else:
             self.description.setVisible(False)
-
-        # check how to refer to the device in commands: if it is not in the
-        # namespace, we need to use quotes
-        self.devrepr = (
-            repr(self.devname)
-            if "namespace" not in params.get("visibility", ("namespace",))
-            else self.devname
-        )
 
         # show "Set alias" group box if it is an alias device
         if "alias" in params:
@@ -152,15 +99,8 @@ class ControlDialog(QDialog):
             self.valueFrame.setVisible(False)
             self.btn_history.setVisible(False)
         else:
-            self.valuelabel.setText(self.devitem.text(self.col_index["VALUE"]))
-            self.statuslabel.setText(self.devitem.text(self.col_index["STATUS"]))
-            self.statusimage.setPixmap(self.devitem.icon(0).pixmap(16, 16))
-            setForegroundBrush(
-                self.statuslabel, self.devitem.foreground(self.col_index["STATUS"])
-            )
-            setBackgroundBrush(
-                self.statuslabel, self.devitem.background(self.col_index["STATUS"])
-            )
+            self.valuelabel.setText(self.format_value())
+            self._show_status()
 
         if self.client.viewonly:
             self.limitFrame.setVisible(False)
@@ -194,10 +134,10 @@ class ControlDialog(QDialog):
             self.moveBtns.addButton(menuBtn, QDialogButtonBox.ButtonRole.ResetRole)
 
         def reset(checked):
-            self.device_panel.exec_command(f"reset({self.devrepr})")
+            self.exec_command(f"reset({self.devrepr})")
 
         def stop(checked):
-            self.device_panel.exec_command(f"stop({self.devrepr})", immediate=True)
+            self.exec_command(f"stop({self.devrepr})", immediate=True)
 
         self.moveBtns.addButton(
             "Reset", QDialogButtonBox.ButtonRole.ResetRole
@@ -236,7 +176,7 @@ class ControlDialog(QDialog):
             self.target.setClient(self.client)
 
             def btn_callback(target):
-                self.device_panel.exec_command(f"move({self.devrepr}, {target!r})")
+                self.exec_command(f"move({self.devrepr}, {target!r})")
 
             self.target.valueChosen.connect(btn_callback)
             self.targetFrame.layout().takeAt(1).widget().deleteLater()
@@ -311,7 +251,7 @@ class ControlDialog(QDialog):
                     target = self.target.getValue()
                 except ValueError:
                     return
-                self.device_panel.exec_command(f"move({self.devrepr}, {target!r})")
+                self.exec_command(f"move({self.devrepr}, {target!r})")
 
             if self.target.getValue() is not Ellipsis:  # (button widget)
                 self.moveBtn = self.moveBtns.addButton(
@@ -334,16 +274,16 @@ class ControlDialog(QDialog):
 
     def rmove(self, direction):
         selected_device_index = self.selectDevice.currentIndex()
-        if type(self.devinfo.value) is tuple and len(self.devinfo.value) > 1:
-            target = list(self.devinfo.value)
+        value = self.params["value"]
+        if isinstance(value, (list, tuple)) and len(value) > 1:
+            target = list(value)
             target[selected_device_index] = (
-                self.devinfo.value[selected_device_index]
-                + direction * self.rel_target.getValue()
+                value[selected_device_index] + direction * self.rel_target.getValue()
             )
         else:
-            target = self.devinfo.value + direction * self.rel_target.getValue()
+            target = value + direction * self.rel_target.getValue()
 
-        self.device_panel.exec_command(f"maw({self.devrepr}, {target!r})")
+        self.exec_command(f"maw({self.devrepr}, {target!r})")
 
     @pyqtSlot()
     def on_btn_settings_clicked(self):
@@ -374,10 +314,10 @@ class ControlDialog(QDialog):
 
         userlimits = self.client.getDeviceParam(self.devname, "userlimits")
         dlg.limitMin.setText(
-            convert_limit_to_string(userlimits[0], self.devinfo.fmtstr)
+            convert_limit_to_string(userlimits[0], self.params.get("fmtstr", "%s"))
         )
         dlg.limitMax.setText(
-            convert_limit_to_string(userlimits[1], self.devinfo.fmtstr)
+            convert_limit_to_string(userlimits[1], self.params.get("fmtstr", "%s"))
         )
 
         abslimits = self.client.getDeviceParam(self.devname, "abslimits")
@@ -385,16 +325,16 @@ class ControlDialog(QDialog):
         if offset is not None:
             abslimits = abslimits[0] - offset, abslimits[1] - offset
         dlg.limitMinAbs.setText(
-            convert_limit_to_string(abslimits[0], self.devinfo.fmtstr)
+            convert_limit_to_string(abslimits[0], self.params.get("fmtstr", "%s"))
         )
         dlg.limitMaxAbs.setText(
-            convert_limit_to_string(abslimits[1], self.devinfo.fmtstr)
+            convert_limit_to_string(abslimits[1], self.params.get("fmtstr", "%s"))
         )
         target = DeviceParamEdit(dlg, dev=self.devname, param="userlimits")
         target.setClient(self.client)
 
         def callback():
-            self.device_panel.exec_command(f"resetlimits({self.devrepr})")
+            self.exec_command(f"resetlimits({self.devrepr})")
             dlg.reject()
 
         dlg.btn_reset.clicked.connect(callback)
@@ -412,9 +352,7 @@ class ControlDialog(QDialog):
             # retry
             self.on_actionSetLimits_triggered()
             return
-        self.device_panel.exec_command(
-            f'set({self.devrepr}, "userlimits", {newlimits})'
-        )
+        self.exec_command(f'set({self.devrepr}, "userlimits", {newlimits})')
 
     def _get_new_value(self, window_title, desc):
         dlg = dialogFromUi(
@@ -438,7 +376,7 @@ class ControlDialog(QDialog):
             "Adjust offset", f"Redefine current position of {self.devname}"
         )
         if val is not None:
-            self.device_panel.exec_command(f"adjust({self.devrepr}, {val!r})")
+            self.exec_command(f"adjust({self.devrepr}, {val!r})")
 
     @pyqtSlot()
     def on_actionSetPosition_triggered(self):
@@ -452,17 +390,17 @@ class ControlDialog(QDialog):
                 )
             else:
                 cmd = f"{self.devname}.setPosition({val!r})"
-            self.device_panel.exec_command(cmd)
+            self.exec_command(cmd)
 
     @pyqtSlot()
     def on_actionHome_triggered(self):
-        home_warning_msg = self.paramvalues.get("home_warning_msg", None)
+        home_warning_msg = self.params.get("home_warning_msg")
         if home_warning_msg:
             qwindow = HomingCheckDialog(home_warning_msg)
             if not qwindow.exec():
                 return
 
-        self.device_panel.exec_command(f"home({self.devrepr})")
+        self.exec_command(f"home({self.devrepr})")
 
     @pyqtSlot()
     def on_actionFix_triggered(self):
@@ -471,23 +409,23 @@ class ControlDialog(QDialog):
         )
         if not ok:
             return
-        self.device_panel.exec_command(f"fix({self.devrepr}, {reason!r})")
+        self.exec_command(f"fix({self.devrepr}, {reason!r})")
 
     @pyqtSlot()
     def on_actionRelease_triggered(self):
-        self.device_panel.exec_command(f"release({self.devrepr})")
+        self.exec_command(f"release({self.devrepr})")
 
     @pyqtSlot()
     def on_actionEnable_triggered(self):
-        self.device_panel.exec_command(f"enable({self.devrepr})")
+        self.exec_command(f"enable({self.devrepr})")
 
     @pyqtSlot()
     def on_actionDisable_triggered(self):
-        self.device_panel.exec_command(f"disable({self.devrepr})")
+        self.exec_command(f"disable({self.devrepr})")
 
     @pyqtSlot()
     def on_setAliasBtn_clicked(self):
-        self.device_panel.exec_command(
+        self.exec_command(
             f'set({self.devrepr}, "alias", {self.aliasTarget.currentText()!r})'
         )
 
@@ -504,54 +442,32 @@ class ControlDialog(QDialog):
         selected_device_unit = self.rmove_selected_device_unit()
         self.step_label.setText(f"Step ({selected_device_unit})")
 
-    def closeEvent(self, event):
-        event.accept()
-        self.closed.emit(self.devname.lower())
+    def _show_status(self):
+        status, text = self.status
+        self.statuslabel.setText(text)
+        self.statusimage.setPixmap(self.statusIcon[status].pixmap(16, 16))
+        setForegroundBrush(self.statuslabel, self.fgBrush[status])
+        setBackgroundBrush(self.statuslabel, self.bgBrush[status])
 
-    def on_cache_params(self, subkey, value):
-        if subkey not in self.paramvalues:
-            return
-        if not value:
-            return
-        value = cache_load(value)
-        self.paramvalues[subkey] = value
-        self.param_table.update_param(subkey, str(value))
-
-    def on_cache(self, time, subkey, op, value):
-        if time < self.devinfo.valtime:
-            return
-
-        if subkey == "value":
-            fmted = self.devinfo.fmtValUnit()
-            self.valuelabel.setText(fmted)
-        elif subkey == "status":
-            status = self.devinfo.status
-            self.statuslabel.setText(status[1])
-            self.statusimage.setPixmap(self.statusIcon[status[0]].pixmap(16, 16))
-            setForegroundBrush(self.statuslabel, self.fgBrush[status[0]])
-            setBackgroundBrush(self.statuslabel, self.bgBrush[status[0]])
-        elif subkey == "fixed":
-            fixed = self.devinfo.fixed
+    def on_param_changed(self, name, value, timestamp):
+        if name in ("value", "fmtstr", "unit"):
+            self.valuelabel.setText(self.format_value())
+        elif name == "status":
+            self._show_status()
+        elif name == "fixed":
             if self.moveBtn:
-                self.moveBtn.setEnabled(not fixed)
-                self.moveBtn.setText(fixed and "(fixed)" or "Move")
+                self.moveBtn.setEnabled(not value)
+                self.moveBtn.setText("(fixed)" if value else "Move")
             if self.target:
-                self.target.setEnabled(not fixed)
-        elif subkey == "userlimits":
-            if not value:
-                return
-            value = cache_load(value)
-            self.limitMin.setText(
-                convert_limit_to_string(value[0], self.devinfo.fmtstr)
-            )
-            self.limitMax.setText(
-                convert_limit_to_string(value[1], self.devinfo.fmtstr)
-            )
-        elif subkey == "alias":
-            if not value:
-                return
+                self.target.setEnabled(not value)
+        elif name == "userlimits":
+            fmtstr = self.params.get("fmtstr", "%s")
+            self.limitMin.setText(convert_limit_to_string(value[0], fmtstr))
+            self.limitMax.setText(convert_limit_to_string(value[1], fmtstr))
+        elif name == "alias":
+            self.read_params()
             self._reinit()
 
     @pyqtSlot()
     def on_btn_history_clicked(self):
-        self.device_panel.plot_history(self.devname)
+        self.plot_history()

@@ -46,7 +46,7 @@ def dialog(gui_window_factory, fake_daemon, qtbot):
     window = gui_window_factory(guiconfig_string=guiconfig_string)
     panel = get_panel_by_class(window, PANEL)
     qtbot.waitUntil(lambda: "tas" in panel._devinfo, timeout=2000)
-    dialog = panel._open_control_dialog("tas")
+    dialog = window.device_control.open_dialog("tas")
     yield dialog
     dialog.close()
 

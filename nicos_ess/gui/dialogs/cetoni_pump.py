@@ -1,7 +1,6 @@
 from nicos.guisupport.qt import (
     QAction,
     QComboBox,
-    QDialog,
     QDoubleValidator,
     QGridLayout,
     QGroupBox,
@@ -14,44 +13,27 @@ from nicos.guisupport.qt import (
     QSpacerItem,
     Qt,
     QVBoxLayout,
-    pyqtSignal,
     pyqtSlot,
-    sip,
 )
-from nicos.protocols.cache import cache_load
+from nicos_ess.gui.dialogs.device_dialog import DeviceDialog
 from nicos_ess.gui.panels.parameters_table import ParametersTable
 from nicos_ess.gui.panels.utils import (
-    attach_status_resources,
     setBackgroundBrush,
     setForegroundBrush,
 )
 
 
-class CetoniLinkedDialog(QDialog):
+class CetoniLinkedDialog(DeviceDialog):
     """Dialog to control the Cetoni pumps running in linked pumping mode."""
 
-    closed = pyqtSignal(object)
-
-    def __init__(self, parent, devname, devinfo, devitem, log, expert):
-        QDialog.__init__(self, parent)
-        attach_status_resources(self)
-        self.log = log
-
-        # All executable commands go via the top-level devices panel
-        self.devices_panel = parent
-        self.client = parent.client
-        self.devname = devname
-        self.devinfo = devinfo
-        self.devitem = devitem
-        self.param_table = ParametersTable(
-            parent, self.client, self.devname, self.devices_panel
-        )
-        self.setWindowTitle(f"Control {self.devname}")
+    def __init__(self, control, devname, parent=None):
+        DeviceDialog.__init__(self, control, devname, parent)
+        self.param_table = ParametersTable(control, devname)
 
         self._build_ui()
         self._reinit()
 
-        self._show_paramtable(expert)
+        self._show_paramtable(self.expert)
         self._set_size()
 
     def _build_ui(self):
@@ -61,17 +43,7 @@ class CetoniLinkedDialog(QDialog):
         self._format_layout()
 
     def _reinit(self):
-        if sip.isdeleted(self.devitem):
-            # The item we're controlling has been removed from the list (e.g.
-            # due to client reconnect), get it again.
-            self.devitem = self.devices_panel._devitems.get(self.devname.lower())
-            # No such device anymore...
-            if self.devitem is None:
-                self.close()
-                return
-
         self._update_params()
-        self._set_dev_repr()
         self._set_dialog_data()
 
     def _show_paramtable(self, expert=False):
@@ -92,18 +64,8 @@ class CetoniLinkedDialog(QDialog):
 
     def _update_params(self):
         self.client.eval(f"{self.devname}.asyncPollVolatileParams()", None)
-        self.params = self.client.getDeviceParams(self.devname)
         self.paraminfo = self.client.getDeviceParamInfo(self.devname)
         self.param_table.set_params(self.params, self.paraminfo)
-
-    def _set_dev_repr(self):
-        # check how to refer to the device in commands: if it is not in the
-        # namespace, we need to use quotes
-        self.devrepr = (
-            repr(self.devname)
-            if "namespace" not in self.params.get("visibility", ("namespace",))
-            else self.devname
-        )
 
     def _set_dialog_data(self):
         self.device_name.setText(f"Device: {self.devname}")
@@ -112,7 +74,7 @@ class CetoniLinkedDialog(QDialog):
         else:
             self.device_description.setVisible(False)
         self._update_value()
-        self._update_status(*self.devinfo.status)
+        self._update_status(*self.status)
         self._update_mode()
         self._update_time()
         self._update_first_fill_syringe()
@@ -121,7 +83,7 @@ class CetoniLinkedDialog(QDialog):
         self._update_units()
 
     def _update_value(self):
-        self.value_value.setText(self.devinfo.fmtValUnit())
+        self.value_value.setText(self.format_value())
 
     def _update_status(self, status, message):
         self.status_value.setText(message)
@@ -161,27 +123,27 @@ class CetoniLinkedDialog(QDialog):
         self.vol_total_unit.setText(str(self.paraminfo["total_vol"]["unit"]))
 
     def apply_settings(self):
-        self.devices_panel.exec_command(
+        self.exec_command(
             f"set({self.devrepr}, 'pump_mode', '{self.mode_value.currentText()}')"
         )
-        self.devices_panel.exec_command(
+        self.exec_command(
             f"set({self.devrepr}, 'max_dosing_time', '{self.time_value.text()}')"
         )
-        self.devices_panel.exec_command(
+        self.exec_command(
             f"set({self.devrepr}, 'first_fill_syringe', '{self.first_fill_value.currentText()}')"
         )
-        self.devices_panel.exec_command(
+        self.exec_command(
             f"set({self.devrepr}, 'flowrate', '{self.flowrate_value.text()}')"
         )
 
     def reset(self):
-        self.devices_panel.exec_command(f"reset({self.devrepr})")
+        self.exec_command(f"reset({self.devrepr})")
 
     def stop(self):
-        self.devices_panel.exec_command(f"stop({self.devrepr})", immediate=True)
+        self.exec_command(f"stop({self.devrepr})", immediate=True)
 
     def start(self):
-        self.devices_panel.exec_command(f'move({self.devrepr}, "Start")')
+        self.exec_command(f'move({self.devrepr}, "Start")')
 
     @pyqtSlot()
     def on_btn_apply_clicked(self):
@@ -201,37 +163,21 @@ class CetoniLinkedDialog(QDialog):
 
     @pyqtSlot()
     def on_action_enable_triggered(self):
-        self.devices_panel.exec_command(f"enable({self.devrepr})")
+        self.exec_command(f"enable({self.devrepr})")
 
     @pyqtSlot()
     def on_action_disable_triggered(self):
-        self.devices_panel.exec_command(f"disable({self.devrepr})")
+        self.exec_command(f"disable({self.devrepr})")
 
     @pyqtSlot()
     def on_btn_close_clicked(self):
         self.close()
 
-    def closeEvent(self, event):
-        event.accept()
-        self.closed.emit(self.devname.lower())
-
-    def on_cache_params(self, subkey, value):
-        if subkey not in self.params:
-            return
-        if not value:
-            return
-        value = cache_load(value)
-        self.params[subkey] = value
-        self.param_table.update_param(subkey, str(value))
-
-    def on_cache(self, time, subkey, op, value):
-        if time < self.devinfo.valtime:
-            return
-        if subkey == "value":
+    def on_param_changed(self, name, value, timestamp):
+        if name == "value":
             self._update_value()
-        elif subkey == "status":
-            status, message = self.devinfo.status
-            self._update_status(status, message)
+        elif name == "status":
+            self._update_status(*value)
 
     def _create_widgets(self):
         self.device_name = QLabel()

@@ -122,7 +122,7 @@ def test_enter_confirms_the_parameter_dialog(gui_window_factory, fake_daemon, qt
     window = gui_window_factory(guiconfig_string=guiconfig_string)
     panel = get_panel_by_class(window, "nicos_ess.gui.panels.devices.DevicesPanel")
     qtbot.waitUntil(lambda: "channel" in panel._devinfo, timeout=2000)
-    dialog = panel._open_control_dialog("channel")
+    dialog = window.device_control.open_dialog("channel")
 
     def type_and_press_enter():
         field = QApplication.activeModalWidget().findChild(QLineEdit)

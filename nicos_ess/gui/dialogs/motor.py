@@ -7,20 +7,17 @@ from nicos.guisupport.qt import (
     QSizePolicy,
     QSpacerItem,
     Qt,
-    pyqtSignal,
     pyqtSlot,
-    sip,
 )
 from nicos.guisupport.typedvalue import (
     DeviceParamEdit,
     DeviceValueEdit,
 )
-from nicos.protocols.cache import cache_load
 from nicos.utils import findResource
+from nicos_ess.gui.dialogs.device_dialog import DeviceDialog
 from nicos_ess.gui.dialogs.homing_check import HomingCheckDialog
 from nicos_ess.gui.panels.parameters_table import ParametersTable
 from nicos_ess.gui.panels.utils import (
-    attach_status_resources,
     convert_limit_to_string,
     setBackgroundBrush,
     setForegroundBrush,
@@ -28,26 +25,13 @@ from nicos_ess.gui.panels.utils import (
 from nicos_ess.gui.utils import KeyIgnorer
 
 
-class MotorDialog(QDialog):
+class MotorDialog(DeviceDialog):
     """Dialog opened to control and view details for an EPIC motor device."""
 
-    closed = pyqtSignal(object)
-
-    def __init__(self, parent, devname, devinfo, devitem, log, expert):
-        QDialog.__init__(self, parent)
-        attach_status_resources(self)
+    def __init__(self, control, devname, parent=None):
+        DeviceDialog.__init__(self, control, devname, parent)
         loadUi(self, findResource("nicos_ess/gui/panels/ui_files/motor.ui"))
-        self.log = log
-
-        # All executable commands go via the top-level devices panel
-        self.devices_panel = parent
-        self.client = parent.client
-        self.devname = devname
-        self.devinfo = devinfo
-        self.devitem = devitem
-        self.param_table = ParametersTable(
-            parent, self.client, self.devname, self.devices_panel
-        )
+        self.param_table = ParametersTable(control, devname)
 
         self._reinit()
 
@@ -58,7 +42,7 @@ class MotorDialog(QDialog):
             KeyIgnorer(self, {Qt.Key.Key_Enter, Qt.Key.Key_Return})
         )
 
-        if expert:
+        if self.expert:
             self.main_layout.insertWidget(
                 self.main_layout.count() - 1, self.param_table
             )
@@ -72,25 +56,8 @@ class MotorDialog(QDialog):
         self.resize(sz)
 
     def _reinit(self):
-        if sip.isdeleted(self.devitem):
-            # The item we're controlling has been removed from the list (e.g.
-            # due to client reconnect), get it again.
-            self.devitem = self.devices_panel._devitems.get(self.devname.lower())
-            # No such device anymore...
-            if self.devitem is None:
-                self.close()
-                return
-
         self.update_params()
-        params = self.paramvalues
-
-        # check how to refer to the device in commands: if it is not in the
-        # namespace, we need to use quotes
-        self.devrepr = (
-            repr(self.devname)
-            if "namespace" not in params.get("visibility", ("namespace",))
-            else self.devname
-        )
+        params = self.params
 
         self.deviceName.setText(f"Device: {self.devname}")
         self.setWindowTitle(f"Control {self.devname}")
@@ -106,7 +73,7 @@ class MotorDialog(QDialog):
             self.description.setVisible(False)
 
         self.update_value()
-        self.update_status(self.devinfo.status[0], self.devinfo.status[1])
+        self.update_status(*self.status)
         self.update_user_limits(params["userlimits"])
         self.update_hw_limits(params["hwuserlimits"])
         self.update_units(params["unit"])
@@ -127,39 +94,34 @@ class MotorDialog(QDialog):
         menu.addAction(self.actionDisable)
         self.btn_more.setMenu(menu)
 
-        fixed = self.devinfo.fixed
-        self.set_fixed(fixed)
+        self.set_fixed(params.get("fixed"))
 
     def update_params(self):
         # Trigger parameter poll
         self.client.eval(f"{self.devname}.asyncPollVolatileParams()", None)
 
-        # Get parameter information from daemon
-        # paramvalues contains the name and the value.
-        params = self.client.getDeviceParams(self.devname)
-        self.paramvalues = dict(params)
         # paraminfo contains the name and all the metadata about the parameter.
         # E.g. whether it is a user parameter
         self.paraminfo = self.client.getDeviceParamInfo(self.devname)
 
-        self.param_table.set_params(self.paramvalues, self.paraminfo)
+        self.param_table.set_params(self.params, self.paraminfo)
 
     def rmove(self, direction):
         step_size = self.txt_rmove.text()
         if step_size:
-            target = self.devinfo.value + direction * float(step_size)
-            self.devices_panel.exec_command(f"maw({self.devrepr}, {target!r})")
+            target = self.params["value"] + direction * float(step_size)
+            self.exec_command(f"maw({self.devrepr}, {target!r})")
 
     def move(self):
         target = self.txt_target.text()
         if target:
-            self.devices_panel.exec_command(f"move({self.devrepr}, {target!r})")
+            self.exec_command(f"move({self.devrepr}, {target!r})")
 
     def reset(self):
-        self.devices_panel.exec_command(f"reset({self.devrepr})")
+        self.exec_command(f"reset({self.devrepr})")
 
     def stop(self):
-        self.devices_panel.exec_command(f"stop({self.devrepr})", immediate=True)
+        self.exec_command(f"stop({self.devrepr})", immediate=True)
 
     @pyqtSlot()
     def on_btn_reset_pressed(self):
@@ -194,18 +156,18 @@ class MotorDialog(QDialog):
 
         userlimits = self.client.getDeviceParam(self.devname, "userlimits")
         dlg.limitMin.setText(
-            convert_limit_to_string(userlimits[0], self.devinfo.fmtstr)
+            convert_limit_to_string(userlimits[0], self.params.get("fmtstr", "%s"))
         )
         dlg.limitMax.setText(
-            convert_limit_to_string(userlimits[1], self.devinfo.fmtstr)
+            convert_limit_to_string(userlimits[1], self.params.get("fmtstr", "%s"))
         )
 
         hwlimits = self.client.getDeviceParam(self.devname, "hwuserlimits")
         dlg.limitMinAbs.setText(
-            convert_limit_to_string(hwlimits[0], self.devinfo.fmtstr)
+            convert_limit_to_string(hwlimits[0], self.params.get("fmtstr", "%s"))
         )
         dlg.limitMaxAbs.setText(
-            convert_limit_to_string(hwlimits[1], self.devinfo.fmtstr)
+            convert_limit_to_string(hwlimits[1], self.params.get("fmtstr", "%s"))
         )
 
         target = DeviceParamEdit(dlg, dev=self.devname, param="userlimits")
@@ -213,18 +175,14 @@ class MotorDialog(QDialog):
 
         def callback():
             hwlimits = self.client.getDeviceParam(self.devname, "hwuserlimits")
-            self.devices_panel.exec_command(
-                f'set({self.devrepr}, "userlimits", {tuple(hwlimits)})'
-            )
+            self.exec_command(f'set({self.devrepr}, "userlimits", {tuple(hwlimits)})')
             dlg.reject()
 
         dlg.btn_reset.clicked.connect(callback)
         dlg.targetLayout.addWidget(target)
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
-        self.devices_panel.exec_command(
-            f'set({self.devrepr}, "userlimits", {target.getValue()})'
-        )
+        self.exec_command(f'set({self.devrepr}, "userlimits", {target.getValue()})')
 
     def _get_new_value(self, window_title, desc):
         dlg = dialogFromUi(
@@ -248,7 +206,7 @@ class MotorDialog(QDialog):
             "Adjust offset", f"Redefine current position of {self.devname}"
         )
         if val is not None:
-            self.devices_panel.exec_command(f"adjust({self.devrepr}, {val!r})")
+            self.exec_command(f"adjust({self.devrepr}, {val!r})")
 
     @pyqtSlot()
     def on_actionSetPosition_triggered(self):
@@ -262,17 +220,17 @@ class MotorDialog(QDialog):
                 )
             else:
                 cmd = f"{self.devname}.setPosition({val!r})"
-            self.devices_panel.exec_command(cmd)
+            self.exec_command(cmd)
 
     @pyqtSlot()
     def on_actionHome_triggered(self):
-        home_warning_msg = self.paramvalues.get("home_warning_msg", None)
+        home_warning_msg = self.params.get("home_warning_msg")
         if home_warning_msg:
             qwindow = HomingCheckDialog(home_warning_msg)
             if not qwindow.exec():
                 return
 
-        self.devices_panel.exec_command(f"home({self.devrepr})")
+        self.exec_command(f"home({self.devrepr})")
 
     @pyqtSlot()
     def on_actionFix_triggered(self):
@@ -281,33 +239,29 @@ class MotorDialog(QDialog):
         )
         if not ok:
             return
-        self.devices_panel.exec_command(f"fix({self.devrepr}, {reason!r})")
+        self.exec_command(f"fix({self.devrepr}, {reason!r})")
 
     @pyqtSlot()
     def on_actionRelease_triggered(self):
-        self.devices_panel.exec_command(f"release({self.devrepr})")
+        self.exec_command(f"release({self.devrepr})")
 
     @pyqtSlot()
     def on_actionEnable_triggered(self):
-        self.devices_panel.exec_command(f"enable({self.devrepr})")
+        self.exec_command(f"enable({self.devrepr})")
 
     @pyqtSlot()
     def on_actionDisable_triggered(self):
-        self.devices_panel.exec_command(f"disable({self.devrepr})")
+        self.exec_command(f"disable({self.devrepr})")
 
     @pyqtSlot()
     def on_setAliasBtn_clicked(self):
-        self.devices_panel.exec_command(
+        self.exec_command(
             f'set({self.devrepr}, "alias", {self.aliasTarget.currentText()!r})'
         )
 
     @pyqtSlot()
     def on_btn_close_clicked(self):
-        self.closed.emit(self.devname.lower())
-
-    def closeEvent(self, event):
-        event.accept()
-        self.closed.emit(self.devname.lower())
+        self.close()
 
     def update_units(self, value):
         self.update_value()
@@ -319,23 +273,23 @@ class MotorDialog(QDialog):
         self.txt_user_limits_units.setText(value)
 
     def update_offset(self, value):
-        fmted = self.devinfo.fmtstr % value
+        fmted = self.params.get("fmtstr", "%s") % value
         self.txt_offset.setText(fmted)
 
     def update_user_limits(self, limits):
         self.txt_user_limits_from.setText(
-            convert_limit_to_string(limits[0], self.devinfo.fmtstr)
+            convert_limit_to_string(limits[0], self.params.get("fmtstr", "%s"))
         )
         self.txt_user_limits_to.setText(
-            convert_limit_to_string(limits[1], self.devinfo.fmtstr)
+            convert_limit_to_string(limits[1], self.params.get("fmtstr", "%s"))
         )
 
     def update_hw_limits(self, limits):
         self.txt_hw_limits_from.setText(
-            convert_limit_to_string(limits[0], self.devinfo.fmtstr)
+            convert_limit_to_string(limits[0], self.params.get("fmtstr", "%s"))
         )
         self.txt_hw_limits_to.setText(
-            convert_limit_to_string(limits[1], self.devinfo.fmtstr)
+            convert_limit_to_string(limits[1], self.params.get("fmtstr", "%s"))
         )
 
     def update_status(self, status, message):
@@ -345,11 +299,11 @@ class MotorDialog(QDialog):
         setBackgroundBrush(self.txt_status, self.bgBrush[status])
 
     def update_value(self):
-        self.txt_value.setText(self.devinfo.fmtValUnit())
+        self.txt_value.setText(self.format_value())
 
     @pyqtSlot()
     def on_btn_history_clicked(self):
-        self.devices_panel.plot_history(self.devname)
+        self.plot_history()
 
     def set_fixed(self, fixed):
         self.btn_move.setEnabled(not fixed)
@@ -359,49 +313,23 @@ class MotorDialog(QDialog):
         self.btn_rmove_plus.setEnabled(not fixed)
         self.txt_rmove.setEnabled(not fixed)
 
-    def on_cache_params(self, subkey, value):
-        if subkey not in self.paramvalues:
-            return
-        if not value:
-            return
-        value = cache_load(value)
-        self.paramvalues[subkey] = value
-        self.param_table.update_param(subkey, str(value))
-
-    def on_cache(self, time, subkey, op, value):
-        if time < self.devinfo.valtime:
-            return
-
-        if subkey == "value":
+    def on_param_changed(self, name, value, timestamp):
+        if name in ("value", "fmtstr"):
             self.update_value()
-        elif subkey == "status":
-            status, message = self.devinfo.status
-            self.update_status(status, message)
-        elif subkey == "fixed":
-            fixed = self.devinfo.fixed
-            self.set_fixed(fixed)
-        elif subkey == "userlimits":
-            if not value:
-                return
-            value = cache_load(value)
+        elif name == "status":
+            self.update_status(*value)
+        elif name == "fixed":
+            self.set_fixed(value)
+        elif name == "userlimits":
             self.update_user_limits(value)
-        elif subkey == "hwuserlimits":
-            if not value:
-                return
-            value = cache_load(value)
+        elif name == "hwuserlimits":
             self.update_hw_limits(value)
-        elif subkey == "alias":
-            if not value:
-                return
+        elif name == "alias":
+            self.read_params()
             self._reinit()
-        elif subkey == "unit":
-            value = cache_load(value) if value else ""
+        elif name == "unit":
             self.update_units(value)
-        elif subkey == "speed":
-            if not value:
-                return
-            self.txt_speed.setText(str(cache_load(value)))
-        elif subkey == "offset":
-            if not value:
-                return
-            self.update_offset(cache_load(value))
+        elif name == "speed":
+            self.txt_speed.setText(str(value))
+        elif name == "offset":
+            self.update_offset(value)

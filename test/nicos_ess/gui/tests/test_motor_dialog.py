@@ -5,7 +5,6 @@ from __future__ import annotations
 import pytest
 
 from nicos.guisupport.qt import Qt
-from nicos.protocols.cache import cache_dump
 from nicos_ess.gui.dialogs.motor import MotorDialog
 from test.nicos_ess.gui.doubles import DeviceSpec
 from test.nicos_ess.gui.helpers import (
@@ -52,7 +51,7 @@ def open_dialog(gui_window_factory, fake_daemon, qtbot, c_locale):
         window = gui_window_factory(guiconfig_string=guiconfig_string)
         panel = get_panel_by_class(window, PANEL)
         qtbot.waitUntil(lambda: "blade" in panel._devinfo, timeout=2000)
-        dlg = panel._open_control_dialog("blade")
+        dlg = window.device_control.open_dialog("blade")
         opened.append(dlg)
         return dlg
 
@@ -108,13 +107,6 @@ def test_reset_sets_userlimits_to_record_window(
     open_limits_dialog(dialog, monkeypatch, lambda dlg: dlg.btn_reset.click())
     qtbot.waitUntil(lambda: bool(fake_daemon.sent_calls()))
     assert fake_daemon.sent_calls() == [("set", "blade", "userlimits", (0.0, 5.5))]
-
-
-def test_epics_motor_subclass_gets_motor_dialog(open_dialog):
-    dlg = open_dialog(
-        ["nicos_ess.devices.epics.pva.motor.SmaractPiezoMotor", EPICS_MOTOR]
-    )
-    assert isinstance(dlg, MotorDialog)
 
 
 @pytest.mark.parametrize(
@@ -201,14 +193,14 @@ def test_fix_sends_reason(dialog, fake_daemon, monkeypatch, qtbot):
     assert fake_daemon.sent_calls() == [("fix", "blade", "blade is broken")]
 
 
-def test_hardware_limits_follow_the_record(dialog):
-    dialog.on_cache(float("inf"), "hwuserlimits", "=", cache_dump((1.0, 4.0)))
-    assert dialog.txt_hw_limits_from.text() == "1.000"
+def test_hardware_limits_follow_the_record(dialog, fake_daemon, qtbot):
+    fake_daemon.push_cache("blade/hwuserlimits", (1.0, 4.0))
+    qtbot.waitUntil(lambda: dialog.txt_hw_limits_from.text() == "1.000")
     assert dialog.txt_hw_limits_to.text() == "4.000"
 
 
-def test_unit_change_updates_unit_labels(dialog):
-    dialog.on_cache(float("inf"), "unit", "=", cache_dump("deg"))
-    assert dialog.txt_target_units.text() == "deg"
-    dialog.on_cache(float("inf"), "unit", "=", "")
-    assert dialog.txt_target_units.text() == ""
+def test_unit_change_updates_unit_labels(dialog, fake_daemon, qtbot):
+    fake_daemon.push_cache("blade/unit", "deg")
+    qtbot.waitUntil(lambda: dialog.txt_target_units.text() == "deg")
+    fake_daemon.push_cache("blade/unit", "")
+    qtbot.waitUntil(lambda: dialog.txt_target_units.text() == "")

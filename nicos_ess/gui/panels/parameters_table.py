@@ -23,13 +23,20 @@ from nicos_ess.gui.panels.utils import (
 
 
 class ParametersTable(QWidget):
-    def __init__(self, parent, client, devname, devices_panel):
-        QWidget.__init__(self, parent)
+    """Shows the parameters of a device in a device dialog.
+
+    The table has no parent, because a dialog puts it into its layout only in
+    expert mode or when the user asks for it. A child widget outside the layout
+    would paint over the dialog.
+    """
+
+    def __init__(self, control, devname):
+        QWidget.__init__(self)
         attach_status_resources(self)
 
-        self.client = client
+        self.control = control
+        self.client = control.client
         self.devname = devname
-        self.devices_panel = devices_panel
 
         self.paramItems = {}
         self.param_info = {}
@@ -39,7 +46,7 @@ class ParametersTable(QWidget):
         group_box = QGroupBox("Parameters")
         sublayout = QVBoxLayout()
 
-        self.tree_widget = QTreeWidget(parent)
+        self.tree_widget = QTreeWidget()
         self.tree_widget.setColumnCount(2)
         self.tree_widget.setHeaderLabels(["Name", "Value"])
         self.tree_widget.setRootIsDecorated(False)
@@ -98,21 +105,11 @@ class ParametersTable(QWidget):
         )
 
         if pname in ("temperature", "electric_field", "magnetic_field"):
-            params = self.client.getDeviceParams(self.devname)
-            curr_value = params[pname]
-            catitems = self.devices_panel._catitems
-            system_devs = [
-                catitems[c].child(i).text(0)
-                for c in catitems
-                if catitems[c].text(0) == "system"
-                for i in range(catitems[c].childCount())
-            ]
-            non_system_devs = [
-                d for d in self.client.getDeviceList() if d not in system_devs
-            ]
-            if curr_value not in non_system_devs:
-                curr_value = ""
-            dlg.target = ComboWidget(self, non_system_devs, curr_value)
+            devices = self._devices_outside_system_setup()
+            current = self.param_values.get(pname)
+            dlg.target = ComboWidget(
+                self, devices, current if current in devices else ""
+            )
         else:
             dlg.target = DeviceParamEdit(self, dev=self.devname, param=pname)
             dlg.target.setClient(self.client)
@@ -136,9 +133,16 @@ class ParametersTable(QWidget):
             )
             return
 
-        self.devices_panel.exec_command(
-            f"set('{self.devname}', '{pname}', {new_value!r})"
+        self.control.run(f"set('{self.devname}', '{pname}', {new_value!r})")
+
+    def _devices_outside_system_setup(self):
+        system = self.client.eval(
+            "list(session.getSetupInfo().get('system', {}).get('devices', {}))", []
         )
+        system = {name.lower() for name in system}
+        return [
+            name for name in self.client.getDeviceList() if name.lower() not in system
+        ]
 
     def on_context_menu(self, pos):
         item = self.tree_widget.itemAt(pos)

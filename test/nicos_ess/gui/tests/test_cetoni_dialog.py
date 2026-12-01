@@ -56,7 +56,7 @@ def dialog(gui_window_factory, fake_daemon, qtbot):
     window = gui_window_factory(guiconfig_string=guiconfig_string)
     panel = get_panel_by_class(window, PANEL)
     qtbot.waitUntil(lambda: "linked_pumping" in panel._devinfo, timeout=2000)
-    dialog = panel._open_control_dialog("linked_pumping")
+    dialog = window.device_control.open_dialog("linked_pumping")
     yield dialog
     dialog.close()
 
