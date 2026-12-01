@@ -438,9 +438,7 @@ class NexusStructureJsonFile(NexusStructureProvider):
             self.log.warning("Warning! Did you forget to set a sample?")
 
         sample_info = self._get_sample_info(all_samples, sample_name)
-        samples_list = (
-            self._generate_samples_group_list(sample_info) if sample_info else []
-        )
+        samples_list = self._generate_sample_entries(sample_info) if sample_info else []
 
         # Generate links for the sample properties to their respective devices
         samples_list += self._generate_sample_property_links(structure, metainfo)
@@ -476,6 +474,20 @@ class NexusStructureJsonFile(NexusStructureProvider):
         )
         return structure
 
+    def _generate_sample_entries(self, sample_info):
+        "Generate the sample name and a NXCollection for user defined metadata"
+        metadata = {k: v for k, v in sample_info.items() if k != "name"}
+        entries = self._generate_samples_group_list({"name": sample_info["name"]})
+        if metadata:
+            entries.append(
+                generate_group_json(
+                    "metadata",
+                    "NXcollection",
+                    self._generate_samples_group_list(metadata),
+                )
+            )
+        return entries
+
     def _generate_sample_property_links(self, structure, metainfo):
         """Link the sample properties to their devices if present in the structure."""
         nxinstrument = self._find_nxinstrument(structure)
@@ -509,7 +521,6 @@ class NexusStructureJsonFile(NexusStructureProvider):
                 sample_info = sample.copy()
                 # translate keys between NICOS's 'samplename' and 'name' in NeXuS
                 sample_info["name"] = sample_info.pop("samplename")
-                sample_info.pop("position", None)
                 return sample_info
         return None
 
