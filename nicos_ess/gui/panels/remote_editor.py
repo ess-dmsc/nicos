@@ -938,7 +938,7 @@ class EditorPanel(Panel):
             editor = self.newFile()
             editor.setText(script)
 
-    def checkDirty(self, editor, action, askonly=False):
+    def checkDirty(self, editor, action):
         if not editor.isModified():
             return True
         if self.filenames[editor]:
@@ -946,19 +946,14 @@ class EditorPanel(Panel):
         else:
             message = f"Save changes to new script file before {action}?"
         buttons = (
-            QMessageBox.StandardButton.Save
-            | QMessageBox.StandardButton.Discard
+            QMessageBox.StandardButton.Yes
+            | QMessageBox.StandardButton.No
             | QMessageBox.StandardButton.Cancel
         )
-        if askonly:
-            buttons = QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         rc = QMessageBox.question(self, "Script Editor", message, buttons)
-        if (
-            rc in (QMessageBox.StandardButton.Save, QMessageBox.StandardButton.Yes)
-            and self.check_okay_to_save()
-        ):
+        if rc == QMessageBox.StandardButton.Yes and self.check_okay_to_save():
             return self.saveFile(editor)
-        return rc in (QMessageBox.StandardButton.Discard, QMessageBox.StandardButton.No)
+        return rc == QMessageBox.StandardButton.No
 
     @pyqtSlot()
     def on_actionNew_triggered(self):
