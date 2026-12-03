@@ -1,5 +1,6 @@
 build/
 dist/
+!nicos_ess/gui/synoptic/web/dist/
 .venv/
 
 __pycache__/

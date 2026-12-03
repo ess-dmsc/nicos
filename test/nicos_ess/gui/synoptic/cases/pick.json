@@ -1,0 +1,27 @@
+{
+  "kind": "pick",
+  "rule": "A click hits small elements as if they were at least 24 px wide. A model wins over an area. An element that is really under the pointer wins, the topmost first. Otherwise the nearest element wins.",
+  "steps": [
+    {"call": ["pick", [95, 104], [
+      {"id": "area", "screen": [0, 0, 500, 500], "on": true, "distance": 300, "z": 1, "isModel": false},
+      {"id": "A", "screen": [100, 100, 10, 10], "on": false, "distance": 10, "z": 5, "isModel": true}]], "is": "A"},
+    {"call": ["pick", [92, 104], [
+      {"id": "area", "screen": [0, 0, 500, 500], "on": true, "distance": 300, "z": 1, "isModel": false},
+      {"id": "A", "screen": [100, 100, 10, 10], "on": false, "distance": 13, "z": 5, "isModel": true}]], "is": "area"},
+    {"call": ["pick", [112, 104], [
+      {"id": "A", "screen": [100, 100, 10, 10], "on": false, "distance": 10, "z": 5, "isModel": true},
+      {"id": "B", "screen": [115, 100, 10, 10], "on": false, "distance": 6, "z": 6, "isModel": true}]], "is": "B"},
+    {"call": ["pick", [104, 104], [
+      {"id": "A", "screen": [100, 100, 10, 10], "on": true, "distance": 0, "z": 5, "isModel": true},
+      {"id": "B", "screen": [100, 100, 10, 10], "on": true, "distance": 0, "z": 7, "isModel": true}]], "is": "B"},
+    {"call": ["pick", [104, 104], [
+      {"id": "B", "screen": [100, 100, 10, 10], "on": false, "distance": 1, "z": 7, "isModel": true},
+      {"id": "A", "screen": [100, 100, 10, 10], "on": true, "distance": 0, "z": 5, "isModel": true}]], "is": "A"},
+    {"call": ["pick", [600, 600], [
+      {"id": "area", "screen": [0, 0, 500, 500], "on": false, "distance": 300, "z": 1, "isModel": false}]], "is": null},
+    {"call": ["pick", [110, 104], [
+      {"id": "A", "screen": [100, 100, 10, 10], "on": false, "distance": 6, "z": 5, "isModel": true}]], "is": "A"},
+    {"call": ["pick", [117, 104], [
+      {"id": "A", "screen": [100, 100, 10, 10], "on": false, "distance": 13, "z": 5, "isModel": true}]], "is": null}
+  ]
+}

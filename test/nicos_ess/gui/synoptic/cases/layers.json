@@ -1,0 +1,267 @@
+{
+ "kind": "layers",
+ "rule": "The user can switch the layers below the top layer, except zoom sublayers and a layer called 'background'. Each layer shows one zoomN sublayer, which is the one for the zoom level or else the deepest one below it. The zoom level goes up at each zoom step except the last. A detail that this zoom does not draw still counts as switched on, so its marker shows, unless the user switched its layer off.",
+ "layers": [
+  [
+   "main",
+   "LoKI",
+   null,
+   null
+  ],
+  [
+   "areas",
+   "Areas",
+   null,
+   "main"
+  ],
+  [
+   "bg",
+   "Background",
+   null,
+   "main"
+  ],
+  [
+   "dev",
+   "Devices",
+   null,
+   "main"
+  ],
+  [
+   "dev_z0",
+   "zoom0",
+   0,
+   "dev"
+  ],
+  [
+   "dev_z1",
+   "zoom1",
+   1,
+   "dev"
+  ],
+  [
+   "dev_z2",
+   "zoom2",
+   2,
+   "dev"
+  ],
+  [
+   "other",
+   "Other",
+   null,
+   "main"
+  ],
+  [
+   "o_z0",
+   "zoom0",
+   0,
+   "other"
+  ]
+ ],
+ "steps": [
+  {
+   "call": [
+    "toggleable"
+   ],
+   "is": [
+    [
+     "areas",
+     "Areas"
+    ],
+    [
+     "dev",
+     "Devices"
+    ],
+    [
+     "other",
+     "Other"
+    ]
+   ]
+  },
+  {
+   "call": [
+    "zoomLevel",
+    1,
+    [
+     1,
+     10,
+     100
+    ]
+   ],
+   "is": 0
+  },
+  {
+   "call": [
+    "zoomLevel",
+    1.5,
+    [
+     1,
+     10,
+     100
+    ]
+   ],
+   "is": 1
+  },
+  {
+   "call": [
+    "zoomLevel",
+    10,
+    [
+     1,
+     10,
+     100
+    ]
+   ],
+   "is": 1
+  },
+  {
+   "call": [
+    "zoomLevel",
+    10.5,
+    [
+     1,
+     10,
+     100
+    ]
+   ],
+   "is": 2
+  },
+  {
+   "call": [
+    "zoomLevel",
+    500,
+    [
+     1,
+     10,
+     100
+    ]
+   ],
+   "is": 2
+  },
+  {
+   "call": [
+    "shown",
+    "dev_z0",
+    0
+   ],
+   "is": true
+  },
+  {
+   "call": [
+    "shown",
+    "dev_z1",
+    0
+   ],
+   "is": false
+  },
+  {
+   "call": [
+    "shown",
+    "dev_z1",
+    1
+   ],
+   "is": true
+  },
+  {
+   "call": [
+    "shown",
+    "dev_z2",
+    2
+   ],
+   "is": true
+  },
+  {
+   "call": [
+    "shown",
+    "o_z0",
+    2
+   ],
+   "is": true
+  },
+  {
+   "call": [
+    "shown",
+    "dev",
+    1
+   ],
+   "is": true
+  },
+  {
+   "call": [
+    "hidden"
+   ],
+   "is": []
+  },
+  {
+   "call": [
+    "switchedOn",
+    "dev_z1"
+   ],
+   "is": true
+  },
+  {
+   "call": [
+    "setVisible",
+    "dev",
+    false
+   ]
+  },
+  {
+   "call": [
+    "shown",
+    "dev_z1",
+    1
+   ],
+   "is": false
+  },
+  {
+   "call": [
+    "shown",
+    "o_z0",
+    0
+   ],
+   "is": true
+  },
+  {
+   "call": [
+    "visible",
+    "dev"
+   ],
+   "is": false
+  },
+  {
+   "call": [
+    "hidden"
+   ],
+   "is": [
+    "Devices"
+   ]
+  },
+  {
+   "call": [
+    "switchedOn",
+    "o_z0"
+   ],
+   "is": true
+  },
+  {
+   "call": [
+    "switchedOn",
+    "dev_z1"
+   ],
+   "is": false
+  },
+  {
+   "call": [
+    "setVisible",
+    "dev",
+    true
+   ]
+  },
+  {
+   "call": [
+    "hidden"
+   ],
+   "is": []
+  }
+ ]
+}

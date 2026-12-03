@@ -1,0 +1,20 @@
+{
+  "rule": "Finding a device tries the exact name first, then names that contain the text, then devices whose name and tooltip without markup contain all the words.",
+  "elements": [
+    {"id": "s", "section": "s", "bounds": [0, 0, 100, 100]},
+    {"id": "hs", "model": "heavy_shutter/value", "bounds": [1, 1, 5, 5]},
+    {"id": "hv", "model": "hv_bank0", "bounds": [10, 1, 5, 5]},
+    {"id": "sx", "model": "sample_stack_x/value", "bounds": [20, 1, 5, 5]}
+  ],
+  "steps": [
+    {"do": ["setTooltip", "hv_bank0", "<b>Detector</b> high voltage, bank 0"], "expect": {
+      "devices": ["heavy_shutter", "hv_bank0", "sample_stack_x"],
+      "matchingDevices": {
+        "HEAVY_SHUTTER": ["heavy_shutter"],
+        "shut": ["heavy_shutter"],
+        "detector high": ["hv_bank0"],
+        "sample x": ["sample_stack_x"],
+        "": [],
+        "nothing here": []}}}
+  ]
+}

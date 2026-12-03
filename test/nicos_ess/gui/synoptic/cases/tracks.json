@@ -1,0 +1,587 @@
+{
+ "rule": "A track= element slides along its rail by its value, which is a number between low and high or a named state. Other values do not move it. A rail drawn on a moving part moves with that part. Without data on what moves an element, its place is unknown, so shapes are dotted and texts are greyed. Rails that carry each other in a loop are drawn fixed, and the core warns about them. Breaking a loop frees only one link, so the other part still rides on it.",
+ "elements": [
+  {
+   "id": "cave",
+   "section": "cave",
+   "bounds": [
+    0,
+    0,
+    600,
+    300
+   ]
+  },
+  {
+   "id": "railbase",
+   "bounds": [
+    100,
+    199,
+    400,
+    2
+   ]
+  },
+  {
+   "id": "car",
+   "model": "car/value",
+   "track": {
+    "rail": "rail1",
+    "low": 0,
+    "high": 1000
+   },
+   "rail": [
+    [
+     100,
+     200
+    ],
+    [
+     500,
+     200
+    ]
+   ],
+   "holder": "railbase",
+   "bounds": [
+    90,
+    190,
+    20,
+    20
+   ]
+  },
+  {
+   "id": "arm",
+   "model": "bs/value",
+   "track": {
+    "rail": "rail2",
+    "low": 0,
+    "high": 100
+   },
+   "rail": [
+    [
+     100,
+     100
+    ],
+    [
+     100,
+     180
+    ]
+   ],
+   "holder": "car",
+   "bounds": [
+    95,
+    95,
+    10,
+    10
+   ]
+  },
+  {
+   "id": "arm_label",
+   "isText": true,
+   "hasText": true,
+   "track": {
+    "rail": "rail2",
+    "low": 0,
+    "high": 100,
+    "model": "bs/value"
+   },
+   "rail": [
+    [
+     100,
+     100
+    ],
+    [
+     100,
+     180
+    ]
+   ],
+   "holder": "car",
+   "bounds": [
+    110,
+    95,
+    30,
+    8
+   ]
+  },
+  {
+   "id": "railbase2",
+   "bounds": [
+    299,
+    50,
+    2,
+    80
+   ]
+  },
+  {
+   "id": "blade",
+   "model": "sh/value",
+   "track": {
+    "rail": "rail3",
+    "states": {
+     "Closed": 0,
+     "Opened": 1
+    }
+   },
+   "rail": [
+    [
+     300,
+     50
+    ],
+    [
+     300,
+     130
+    ]
+   ],
+   "holder": "railbase2",
+   "bounds": [
+    295,
+    45,
+    10,
+    10
+   ]
+  },
+  {
+   "id": "plate",
+   "track": {
+    "rail": "rail4",
+    "low": 0,
+    "high": 10,
+    "model": "lift/value"
+   },
+   "rail": [
+    [
+     500,
+     50
+    ],
+    [
+     500,
+     150
+    ]
+   ],
+   "holder": "railbase",
+   "bounds": [
+    495,
+    45,
+    10,
+    10
+   ]
+  },
+  {
+   "id": "l1",
+   "model": "l1",
+   "track": {
+    "rail": "r_l2",
+    "low": 0,
+    "high": 1
+   },
+   "rail": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ],
+   "holder": "l2",
+   "bounds": [
+    400,
+    250,
+    5,
+    5
+   ]
+  },
+  {
+   "id": "l2",
+   "model": "l2",
+   "track": {
+    "rail": "r_l1",
+    "low": 0,
+    "high": 1
+   },
+   "rail": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     10
+    ]
+   ],
+   "holder": "l1",
+   "bounds": [
+    420,
+    250,
+    5,
+    5
+   ]
+  }
+ ],
+ "warnings": [
+  "track=r_l2: the rails carry each other in a loop; this one is drawn fixed"
+ ],
+ "steps": [
+  {
+   "do": [
+    "setPosition",
+    "car/value",
+    500
+   ],
+   "expect": {
+    "returned": [
+     "car",
+     "arm",
+     "arm_label"
+    ],
+    "places": {
+     "car": {
+      "offset": [
+       200,
+       0
+      ],
+      "rotation": 0,
+      "pivot": null
+     },
+     "arm": {
+      "offset": [
+       200,
+       0
+      ]
+     },
+     "arm_label": {
+      "offset": [
+       200,
+       0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "do": [
+    "setPosition",
+    "bs/value",
+    50
+   ],
+   "expect": {
+    "returned": [
+     "arm",
+     "arm_label"
+    ],
+    "places": {
+     "arm": {
+      "offset": [
+       200,
+       40
+      ]
+     },
+     "arm_label": {
+      "offset": [
+       200,
+       40
+      ]
+     },
+     "car": {
+      "offset": [
+       200,
+       0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "do": [
+    "setPosition",
+    "car/value",
+    "moving"
+   ],
+   "expect": {
+    "returned": [],
+    "places": {
+     "car": {
+      "offset": [
+       200,
+       0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "do": [
+    "setPosition",
+    "car/value",
+    2000
+   ],
+   "expect": {
+    "returned": [
+     "car",
+     "arm",
+     "arm_label"
+    ],
+    "places": {
+     "car": {
+      "offset": [
+       400,
+       0
+      ]
+     },
+     "arm": {
+      "offset": [
+       400,
+       40
+      ]
+     }
+    }
+   }
+  },
+  {
+   "do": [
+    "setState",
+    "car/value",
+    "unknown"
+   ],
+   "expect": {
+    "returned": [
+     "car",
+     "arm",
+     "arm_label"
+    ],
+    "looks": {
+     "car": {
+      "fill": "#e3e6e9",
+      "style": [
+       [
+        "stroke-dasharray",
+        "2,2"
+       ]
+      ],
+      "mark": "unknown"
+     },
+     "arm": {
+      "fill": null,
+      "style": [
+       [
+        "stroke-dasharray",
+        "2,2"
+       ]
+      ],
+      "mark": null
+     },
+     "arm_label": {
+      "fill": "#6b747d",
+      "style": null
+     }
+    },
+    "placeUnknown": {
+     "car": true,
+     "arm": true,
+     "arm_label": true,
+     "blade": false
+    }
+   }
+  },
+  {
+   "do": [
+    "setState",
+    "car/value",
+    "absent"
+   ],
+   "expect": {
+    "looks": {
+     "car": {
+      "fill": "none",
+      "style": [
+       [
+        "stroke-opacity",
+        "0.35"
+       ],
+       [
+        "stroke-dasharray",
+        "2,2"
+       ]
+      ],
+      "mark": null
+     }
+    }
+   }
+  },
+  {
+   "do": [
+    "setState",
+    "car/value",
+    null
+   ],
+   "expect": {
+    "looks": {
+     "car": {
+      "fill": null,
+      "style": null
+     },
+     "arm": {
+      "style": null
+     },
+     "arm_label": {
+      "fill": null
+     }
+    },
+    "placeUnknown": {
+     "arm": false
+    }
+   }
+  },
+  {
+   "do": [
+    "setPosition",
+    "sh/value",
+    "Opened"
+   ],
+   "expect": {
+    "returned": [
+     "blade"
+    ],
+    "places": {
+     "blade": {
+      "offset": [
+       0,
+       80
+      ]
+     }
+    }
+   }
+  },
+  {
+   "do": [
+    "setPosition",
+    "sh/value",
+    "Moving"
+   ],
+   "expect": {
+    "returned": [],
+    "places": {
+     "blade": {
+      "offset": [
+       0,
+       80
+      ]
+     }
+    }
+   }
+  },
+  {
+   "do": [
+    "setPosition",
+    "sh/value",
+    true
+   ],
+   "expect": {
+    "returned": [],
+    "places": {
+     "blade": {
+      "offset": [
+       0,
+       80
+      ]
+     }
+    }
+   }
+  },
+  {
+   "do": [
+    "setPosition",
+    "sh/value",
+    "Closed"
+   ],
+   "expect": {
+    "returned": [
+     "blade"
+    ],
+    "places": {
+     "blade": {
+      "offset": [
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "do": [
+    "setState",
+    "lift/value",
+    "unknown"
+   ],
+   "expect": {
+    "returned": [
+     "plate"
+    ],
+    "looks": {
+     "plate": {
+      "style": [
+       [
+        "stroke-dasharray",
+        "2,2"
+       ]
+      ],
+      "fill": null,
+      "mark": null
+     }
+    }
+   }
+  },
+  {
+   "do": [
+    "setPosition",
+    "l1",
+    1
+   ],
+   "expect": {
+    "returned": [
+     "l1",
+     "l2"
+    ],
+    "places": {
+     "l1": {
+      "offset": [
+       10,
+       0
+      ]
+     },
+     "l2": {
+      "offset": [
+       10,
+       0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "do": [
+    "setPosition",
+    "l2",
+    1
+   ],
+   "expect": {
+    "returned": [
+     "l2"
+    ],
+    "places": {
+     "l2": {
+      "offset": [
+       10,
+       10
+      ]
+     },
+     "l1": {
+      "offset": [
+       10,
+       0
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

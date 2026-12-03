@@ -1,0 +1,26 @@
+{
+  "rule": "A show= element such as a sign is drawn only while its model's value is one of its words, and it is hidden while there is no value. The sign carries no marker because the other shapes of the device carry it, and the sign keeps its own text.",
+  "elements": [
+    {"id": "s", "section": "s", "bounds": [0, 0, 100, 100]},
+    {"id": "valve", "model": "valve/value", "bounds": [10, 10, 10, 10]},
+    {"id": "blocked", "model": "valve/value", "show": ["CLOSED", "TRIPPED"], "bounds": [10, 30, 30, 10]}
+  ],
+  "steps": [
+    {"do": ["setState", "valve/value", null], "expect": {
+      "looks": {"blocked": {"shown": false}, "valve": {"shown": true}}}},
+    {"do": ["setText", "valve/value", "OPEN"], "expect": {
+      "returned": [[], []],
+      "looks": {"blocked": {"shown": false, "text": null}}}},
+    {"do": ["setText", "valve/value", "CLOSED"], "expect": {
+      "returned": [[], ["blocked"]],
+      "looks": {"blocked": {"shown": true}}}},
+    {"do": ["setText", "valve/value", "TRIPPED"], "expect": {
+      "returned": [[], []],
+      "looks": {"blocked": {"shown": true}}}},
+    {"do": ["setState", "valve/value", "error"], "expect": {
+      "looks": {"blocked": {"shown": true, "mark": null, "fill": "#d32f2f"}, "valve": {"mark": "error"}}}},
+    {"do": ["setText", "valve/value", null], "expect": {
+      "returned": [[], ["blocked"]],
+      "looks": {"blocked": {"shown": false}}}}
+  ]
+}

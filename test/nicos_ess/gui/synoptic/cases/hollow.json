@@ -1,0 +1,23 @@
+{
+  "rule": "A hollow= element draws equipment that is off as an outline with fill none while its value is one of the hollow= values. A state colour wins over the outline. Texts show the value.",
+  "elements": [
+    {"id": "s", "section": "s", "bounds": [0, 0, 100, 100]},
+    {"id": "pump", "model": "pump/value", "hollow": ["OFF", "Off"], "bounds": [10, 10, 10, 10]},
+    {"id": "pump_t", "model": "pump/value", "isText": true, "hasText": true, "bounds": [10, 30, 20, 5]}
+  ],
+  "steps": [
+    {"do": ["setText", "pump/value", "ON"], "expect": {
+      "returned": [["pump_t"], []],
+      "looks": {"pump_t": {"text": "ON", "fill": null}, "pump": {"fill": null, "text": null}}}},
+    {"do": ["setText", "pump/value", "OFF"], "expect": {
+      "returned": [["pump_t"], ["pump", "pump_t"]],
+      "looks": {"pump": {"fill": "none"}, "pump_t": {"fill": null, "text": "OFF"}}}},
+    {"do": ["setState", "pump/value", "error"], "expect": {
+      "looks": {"pump": {"fill": "#d32f2f"}}}},
+    {"do": ["setState", "pump/value", null], "expect": {
+      "looks": {"pump": {"fill": "none", "mark": null}}}},
+    {"do": ["setText", "pump/value", null], "expect": {
+      "returned": [["pump_t"], ["pump", "pump_t"]],
+      "looks": {"pump": {"fill": null}, "pump_t": {"text": null}}}}
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "rule": "A turn= element turns about a pivot by the given degrees per unit of its driver, clockwise as drawn. The BIFROST tank uses -1. Values that are not numbers do not move it. Without data its place is unknown.",
+  "elements": [
+    {"id": "sec", "section": "tank", "bounds": [0, 0, 300, 200]},
+    {"id": "pv", "bounds": [95, 45, 10, 10]},
+    {"id": "fan", "track": {"rail": "pv", "turn": -1, "model": "tank/value"}, "pivot": [100, 50], "holder": "pv", "bounds": [140, 45, 10, 10]},
+    {"id": "mon", "model": "mon", "track": {"rail": "pv", "turn": -1, "model": "tank/value"}, "pivot": [100, 50], "holder": "pv", "bounds": [120, 30, 5, 5]}
+  ],
+  "steps": [
+    {"do": ["setPosition", "tank/value", 90], "expect": {
+      "returned": ["fan", "mon"],
+      "places": {"fan": {"rotation": -90, "pivot": [100, 50], "offset": [0, 0]}, "mon": {"rotation": -90}}}},
+    {"do": ["setPosition", "tank/value", "Moving"], "expect": {"returned": [], "places": {"fan": {"rotation": -90}}}},
+    {"do": ["setPosition", "tank/value", true], "expect": {"returned": [], "places": {"fan": {"rotation": -90}}}},
+    {"do": ["setPosition", "tank/value", -31.5], "expect": {"returned": ["fan", "mon"], "places": {"fan": {"rotation": 31.5}}}},
+    {"do": ["setState", "tank/value", "unknown"], "expect": {
+      "returned": ["fan", "mon"],
+      "looks": {"fan": {"style": [["stroke-dasharray", "2,2"]]}, "mon": {"style": [["stroke-dasharray", "2,2"]], "mark": null}}}},
+    {"do": ["setState", "mon", "error"], "expect": {
+      "looks": {"mon": {"fill": "#d32f2f", "style": [["stroke-dasharray", "2,2"]], "mark": "error"}},
+      "areaCounts": [["tank", "tank", {"error": 1}]]}}
+  ]
+}

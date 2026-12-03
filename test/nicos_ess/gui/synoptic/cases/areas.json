@@ -1,0 +1,29 @@
+{
+  "rule": "An element counts in the area that contains its centre at load. Each device counts once, in its worst state, and notreached counts as an error. A moving device counts separately and does not outline the area. The core warns at load about models that are drawn in no area.",
+  "elements": [
+    {"id": "sec_a", "section": "a", "title": "A", "bounds": [0, 0, 100, 100]},
+    {"id": "sec_b", "section": "b", "bounds": [100, 0, 100, 100]},
+    {"id": "m1", "model": "m1", "bounds": [45, 45, 10, 10]},
+    {"id": "m2", "model": "m2/value", "isText": true, "hasText": true, "bounds": [140, 50, 20, 6]},
+    {"id": "m3", "model": "m3", "bounds": [90, 40, 40, 10]},
+    {"id": "x", "model": "x", "bounds": [300, 300, 10, 10]}
+  ],
+  "warnings": ["model=x is drawn in no area (section): its faults are not counted"],
+  "steps": [
+    {"do": ["setState", "m1", "notreached"], "expect": {
+      "looks": {"m1": {"fill": "#d32f2f", "mark": "notreached"}},
+      "areaCounts": [["a", "A", {"error": 1}], ["b", "b", {}]],
+      "summary": {"sec_a": [[["error", 1]], "error"], "sec_b": [[], null]}}},
+    {"do": ["setState", "m2/value", "warn"], "expect": {}},
+    {"do": ["setState", "m3", "error"], "expect": {
+      "areaCounts": [["a", "A", {"error": 1}], ["b", "b", {"warn": 1, "error": 1}]],
+      "summary": {"sec_b": [[["error", 1], ["warn", 1]], "error"]},
+      "areaThings": {"b": [["error", "m3"], ["warn", "m2"]]}}},
+    {"do": ["setState", "x", "error"], "expect": {
+      "returned": ["x"],
+      "areaCounts": [["a", "A", {"error": 1}], ["b", "b", {"warn": 1, "error": 1}]]}},
+    {"do": ["setState", "m1", "busy"], "expect": {
+      "areaCounts": [["a", "A", {"busy": 1}], ["b", "b", {"warn": 1, "error": 1}]],
+      "summary": {"sec_a": [[], null]}}}
+  ]
+}

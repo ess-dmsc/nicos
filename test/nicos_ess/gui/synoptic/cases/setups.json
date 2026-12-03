@@ -1,0 +1,21 @@
+{
+  "rule": "A setups= region lists the devices of the loaded setups. These devices take states and texts like drawn ones and count in the area of the region. A device that no region lists any more is forgotten, unless the drawing also shows it.",
+  "elements": [
+    {"id": "cave", "section": "cave", "bounds": [0, 0, 200, 200]},
+    {"id": "se", "bounds": [0, 0, 100, 50]},
+    {"id": "j3", "model": "j3_p/value", "bounds": [150, 150, 5, 5]}
+  ],
+  "steps": [
+    {"do": ["setState", "j2_t/value", "error"], "expect": {"returned": null, "devices": ["j3_p"]}},
+    {"do": ["setListed", "se", ["j2_t/value", "j3_p/value"]], "expect": {"devices": ["j2_t", "j3_p"]}},
+    {"do": ["setState", "j2_t/value", "error"], "expect": {
+      "returned": [], "areaCounts": [["cave", "cave", {"error": 1}]]}},
+    {"do": ["setText", "j2_t/value", "5 K"], "expect": {"returned": [[], []], "dynamicText": {"j2_t/value": "5 K"}}},
+    {"do": ["setState", "j3_p/value", "warn"], "expect": {"areaCounts": [["cave", "cave", {"error": 1, "warn": 1}]]}},
+    {"do": ["setListed", "se", ["j3_p/value"]], "expect": {
+      "dynamicText": {}, "devices": ["j3_p"]}},
+    {"do": ["setState", "j3_p/value", "warn"], "expect": {"returned": null, "areaCounts": [["cave", "cave", {"warn": 1}]]}},
+    {"do": ["setListed", "se", []], "expect": {"devices": ["j3_p"]}},
+    {"do": ["setState", "j3_p/value", "error"], "expect": {"returned": ["j3"], "areaCounts": [["cave", "cave", {"error": 1}]]}}
+  ]
+}

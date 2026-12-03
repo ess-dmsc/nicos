@@ -1,0 +1,206 @@
+{
+ "rule": "An area counts things. The value, status, name and target of a device are one thing, whatever the case of the device name, because NICOS device names are case-insensitive. Any other key has a status of its own, so two PVs in fault are two faults. A group= is one thing.",
+ "elements": [
+  {
+   "id": "a",
+   "section": "a",
+   "bounds": [
+    0,
+    0,
+    100,
+    100
+   ]
+  },
+  {
+   "id": "v",
+   "model": "HV_A/value",
+   "isText": true,
+   "hasText": true,
+   "bounds": [
+    10,
+    10,
+    20,
+    5
+   ]
+  },
+  {
+   "id": "s",
+   "model": "hv_a",
+   "bounds": [
+    10,
+    20,
+    10,
+    10
+   ]
+  },
+  {
+   "id": "o",
+   "model": "Other",
+   "bounds": [
+    40,
+    20,
+    10,
+    10
+   ]
+  },
+  {
+   "id": "door",
+   "model": "synpvs/cave_door",
+   "isText": true,
+   "hasText": true,
+   "bounds": [
+    60,
+    60,
+    20,
+    5
+   ]
+  },
+  {
+   "id": "hatch",
+   "model": "synpvs/roof_hatch",
+   "isText": true,
+   "hasText": true,
+   "bounds": [
+    60,
+    70,
+    20,
+    5
+   ]
+  },
+  {
+   "id": "st",
+   "model": "hv_a/status",
+   "isText": true,
+   "hasText": true,
+   "bounds": [
+    60,
+    80,
+    20,
+    5
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "do": [
+    "setState",
+    "HV_A/value",
+    "warn"
+   ],
+   "expect": {}
+  },
+  {
+   "do": [
+    "setState",
+    "hv_a",
+    "error"
+   ],
+   "expect": {
+    "areaCounts": [
+     [
+      "a",
+      "a",
+      {
+       "error": 1
+      }
+     ]
+    ],
+    "areaThings": {
+     "a": [
+      [
+       "error",
+       "hv_a"
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "do": [
+    "setState",
+    "Other",
+    "unknown"
+   ],
+   "expect": {
+    "areaThings": {
+     "a": [
+      [
+       "error",
+       "hv_a"
+      ],
+      [
+       "unknown",
+       "other"
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "do": [
+    "setState",
+    "synpvs/cave_door",
+    "error"
+   ],
+   "expect": {}
+  },
+  {
+   "do": [
+    "setState",
+    "synpvs/roof_hatch",
+    "error"
+   ],
+   "expect": {
+    "areaCounts": [
+     [
+      "a",
+      "a",
+      {
+       "error": 3,
+       "unknown": 1
+      }
+     ]
+    ],
+    "areaThings": {
+     "a": [
+      [
+       "error",
+       "hv_a"
+      ],
+      [
+       "error",
+       "synpvs/cave_door"
+      ],
+      [
+       "error",
+       "synpvs/roof_hatch"
+      ],
+      [
+       "unknown",
+       "other"
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "do": [
+    "setState",
+    "hv_a/status",
+    "warn"
+   ],
+   "expect": {
+    "areaCounts": [
+     [
+      "a",
+      "a",
+      {
+       "error": 3,
+       "unknown": 1
+      }
+     ]
+    ]
+   }
+  }
+ ]
+}

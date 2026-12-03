@@ -1,0 +1,281 @@
+{
+ "rule": "A state colours the shapes of its model with a fill and its texts with a darker ink. States that need attention get a marker and count in the area. All well shows the drawing's own look. An unknown state name counts as no data. A banner hides all counts.",
+ "elements": [
+  {
+   "id": "area",
+   "section": "a",
+   "title": "Area A",
+   "bounds": [
+    0,
+    0,
+    100,
+    100
+   ]
+  },
+  {
+   "id": "valve",
+   "model": "valve",
+   "bounds": [
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  {
+   "id": "valve_t",
+   "model": "valve/value",
+   "isText": true,
+   "hasText": true,
+   "bounds": [
+    10,
+    30,
+    20,
+    5
+   ]
+  }
+ ],
+ "warnings": [],
+ "steps": [
+  {
+   "do": [
+    "setState",
+    "valve",
+    "error"
+   ],
+   "expect": {
+    "returned": [
+     "valve"
+    ],
+    "looks": {
+     "valve": {
+      "fill": "#d32f2f",
+      "style": null,
+      "text": null,
+      "mark": "error"
+     }
+    },
+    "areaCounts": [
+     [
+      "a",
+      "Area A",
+      {
+       "error": 1
+      }
+     ]
+    ],
+    "summary": {
+     "area": [
+      [
+       [
+        "error",
+        1
+       ]
+      ],
+      "error"
+     ]
+    }
+   }
+  },
+  {
+   "do": [
+    "setState",
+    "valve",
+    "error"
+   ],
+   "expect": {
+    "returned": null
+   }
+  },
+  {
+   "do": [
+    "setState",
+    "valve",
+    "weird"
+   ],
+   "expect": {
+    "looks": {
+     "valve": {
+      "fill": "#e3e6e9",
+      "mark": "unknown"
+     }
+    },
+    "summary": {
+     "area": [
+      [
+       [
+        "unknown",
+        1
+       ]
+      ],
+      null
+     ]
+    }
+   }
+  },
+  {
+   "do": [
+    "setState",
+    "valve/value",
+    "warn"
+   ],
+   "expect": {
+    "returned": [
+     "valve_t"
+    ],
+    "looks": {
+     "valve_t": {
+      "fill": "#b35c00",
+      "style": null,
+      "mark": "warn"
+     }
+    },
+    "areaCounts": [
+     [
+      "a",
+      "Area A",
+      {
+       "warn": 1
+      }
+     ]
+    ],
+    "areaThings": {
+     "a": [
+      [
+       "warn",
+       "valve"
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "do": [
+    "setState",
+    "valve",
+    null
+   ],
+   "expect": {
+    "looks": {
+     "valve": {
+      "fill": null,
+      "style": null,
+      "mark": null
+     }
+    },
+    "areaCounts": [
+     [
+      "a",
+      "Area A",
+      {
+       "warn": 1
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "do": [
+    "setState",
+    "valve",
+    "busy"
+   ],
+   "expect": {
+    "looks": {
+     "valve": {
+      "fill": null,
+      "style": [
+       [
+        "stroke-dasharray",
+        "5,3"
+       ]
+      ],
+      "mark": null
+     }
+    },
+    "areaCounts": [
+     [
+      "a",
+      "Area A",
+      {
+       "warn": 1
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "do": [
+    "setState",
+    "valve",
+    "absent"
+   ],
+   "expect": {
+    "looks": {
+     "valve": {
+      "fill": "none",
+      "style": [
+       [
+        "stroke-opacity",
+        "0.35"
+       ],
+       [
+        "stroke-dasharray",
+        "2,3"
+       ]
+      ],
+      "mark": null
+     }
+    }
+   }
+  },
+  {
+   "do": [
+    "setState",
+    "ghost",
+    "error"
+   ],
+   "expect": {
+    "returned": null
+   }
+  },
+  {
+   "do": [
+    "setBanner",
+    true
+   ],
+   "expect": {
+    "areaCounts": [
+     [
+      "a",
+      "Area A",
+      {}
+     ]
+    ],
+    "summary": {
+     "area": [
+      [],
+      null
+     ]
+    }
+   }
+  },
+  {
+   "do": [
+    "setBanner",
+    false
+   ],
+   "expect": {
+    "areaCounts": [
+     [
+      "a",
+      "Area A",
+      {
+       "warn": 1
+      }
+     ]
+    ]
+   }
+  }
+ ]
+}

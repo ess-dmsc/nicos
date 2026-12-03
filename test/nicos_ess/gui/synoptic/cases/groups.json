@@ -1,0 +1,38 @@
+{
+  "rule": "A group= such as a chopper with disc, speed and phase counts as one thing. A fault of any of its models shows on all its shapes, with one marker on its first shape. While no model of the group is marked, a shape shows its own state, or the busy state of the group if the shape has no state of its own.",
+  "elements": [
+    {"id": "bunker", "section": "bunker", "bounds": [0, 0, 200, 100]},
+    {"id": "disc", "model": "c1", "group": "c1", "bounds": [10, 10, 20, 20]},
+    {"id": "hub", "group": "c1", "bounds": [15, 15, 5, 5]},
+    {"id": "speed", "model": "c1_speed/value", "group": "c1", "isText": true, "hasText": true, "bounds": [10, 40, 20, 5]},
+    {"id": "phase", "model": "c1_phase/value", "group": "c1", "isText": true, "hasText": true, "bounds": [10, 50, 20, 5]}
+  ],
+  "steps": [
+    {"do": ["setState", "c1_speed/value", "error"], "expect": {
+      "returned": ["speed", "disc", "hub"],
+      "looks": {
+        "speed": {"fill": "#c62828", "mark": "error"},
+        "disc": {"fill": "#d32f2f", "style": null, "mark": "error"},
+        "hub": {"fill": "#d32f2f", "mark": null}},
+      "areaCounts": [["bunker", "bunker", {"error": 1}]],
+      "areaThings": {"bunker": [["error", "c1"]]}}},
+    {"do": ["setState", "c1", "busy"], "expect": {
+      "looks": {"disc": {"fill": "#d32f2f", "style": null, "mark": "error"}},
+      "areaCounts": [["bunker", "bunker", {"error": 1}]]}},
+    {"do": ["setState", "c1_speed/value", null], "expect": {
+      "returned": ["speed", "disc", "hub"],
+      "looks": {
+        "disc": {"fill": null, "style": [["stroke-dasharray", "5,3"]], "mark": null},
+        "hub": {"fill": null, "style": [["stroke-dasharray", "5,3"]], "mark": null},
+        "speed": {"fill": null, "mark": null}},
+      "areaCounts": [["bunker", "bunker", {"busy": 1}]]}},
+    {"do": ["setState", "c1", "disabled"], "expect": {
+      "looks": {"disc": {"fill": "#c4c9ce", "style": null}, "hub": {"fill": null, "style": null}},
+      "areaCounts": [["bunker", "bunker", {}]]}},
+    {"do": ["setState", "c1_phase/value", "unknown"], "expect": {
+      "looks": {
+        "phase": {"fill": "#6b747d", "mark": "unknown"},
+        "disc": {"fill": "#e3e6e9", "mark": "unknown"}},
+      "areaCounts": [["bunker", "bunker", {"unknown": 1}]]}}
+  ]
+}

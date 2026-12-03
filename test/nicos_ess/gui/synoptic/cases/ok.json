@@ -1,0 +1,24 @@
+{
+  "rule": "An instrument can set palette.ok, which is unset by default, to fill the shapes of what is OK or moving. Texts, shapes without a model and equipment drawn hollow keep their look. A state that needs attention still wins.",
+  "palette": {"ok": "#4caf50"},
+  "elements": [
+    {"id": "s", "section": "s", "bounds": [0, 0, 100, 100]},
+    {"id": "valve", "model": "valve", "bounds": [10, 10, 10, 10]},
+    {"id": "valve_t", "model": "valve/value", "isText": true, "hasText": true, "bounds": [10, 30, 20, 5]},
+    {"id": "pump", "model": "pump/value", "hollow": ["OFF"], "bounds": [40, 10, 10, 10]}
+  ],
+  "steps": [
+    {"do": ["setState", "valve", null], "expect": {
+      "looks": {"valve": {"fill": "#4caf50"}, "valve_t": {"fill": null}}}},
+    {"do": ["setState", "valve", "busy"], "expect": {
+      "looks": {"valve": {"fill": "#4caf50"}}}},
+    {"do": ["setState", "valve", "error"], "expect": {
+      "looks": {"valve": {"fill": "#d32f2f"}}}},
+    {"do": ["setState", "valve", "unknown"], "expect": {
+      "looks": {"valve": {"fill": "#e3e6e9"}}}},
+    {"do": ["setText", "pump/value", "OFF"], "expect": {
+      "looks": {"pump": {"fill": "none"}}}},
+    {"do": ["setText", "pump/value", "ON"], "expect": {
+      "looks": {"pump": {"fill": "#4caf50"}}}}
+  ]
+}
