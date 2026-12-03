@@ -50,16 +50,6 @@ main_window = vbox(
             panel("nicos_ess.gui.panels.history.HistoryPanel"),
         ),
         (
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
-            "History(TESTING)",
-            panel("nicos_ess.gui.panels.history_pyqt.HistoryPanel"),
-        ),
-        (
->>>>>>> c4e2498843 (initial demo instrument from YMIR)
-=======
->>>>>>> 314408c9bd (remove ymir devices)
             "Logs",
             tabbed(
                 ("Errors", panel("nicos_ess.gui.panels.errors.ErrorPanel")),
