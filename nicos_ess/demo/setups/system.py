@@ -10,7 +10,7 @@ sysconfig = dict(
     datasinks=["conssink", "daemonsink", "liveview"],
 )
 
-modules = ["nicos.commands.standard", "nicos_ess.commands"]
+modules = ["nicos.commands.standard", "nicos_ess.demo.commands.filewriter"]
 
 devices = dict(
     DEMO=device(
@@ -39,6 +39,11 @@ devices = dict(
     ),
     liveview=device(
         "nicos.devices.datasinks.LiveViewSink",
+    ),
+    FileWriter=device(
+        "nicos_ess.demo.devices.file_writer.FileWriter",
+        description="Starts and stops file writing jobs",
+        unit="",
     ),
 )
 
