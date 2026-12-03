@@ -10,7 +10,7 @@ sysconfig = dict(
     datasinks=["conssink", "daemonsink", "liveview"],
 )
 
-modules = ["nicos.commands.standard", "nicos_ess.demo.commands.filewriter"]
+modules = ["nicos.commands.standard", "nicos_ess.demo.commands"]
 
 devices = dict(
     DEMO=device(
