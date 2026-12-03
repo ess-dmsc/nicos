@@ -10,6 +10,7 @@ devices = dict(
         unit="",
         event_schema="ev44",
         hist_schema="hs01",
+        timeoutinterval=30,
         liveinterval=1,
         command_topic="odin_jbi_commands",
         response_topic="odin_jbi_responses",

@@ -36,6 +36,7 @@ devices = dict(
         statustopic=["coda_jbi_heartbeat"],
         images=["det_image1", "det_image2"],
         hist_schema="hs01",
+        timeoutinterval=30,
     ),
 )
 

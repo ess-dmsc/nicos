@@ -34,6 +34,7 @@ devices = dict(
         statustopic=["estia_jbi_heartbeat"],
         images=["det_image", "beam_monitor_image"],
         hist_schema="hs01",
+        timeoutinterval=30,
         timers=["timer"],
     ),
     timer=device(

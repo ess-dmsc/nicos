@@ -35,7 +35,7 @@ devices = dict(
     pulse_counter=device(
         "nicos_ess.devices.epics.pulse_counter.PulseCounter",
         description="EVR Pulse Counter",
-        readpv="YMIR-TS:Ctrl-EVR-01:EvtACnt-I",
+        readpv="YMIR:Ctrl-EVR-001:EvtNiSyncCnt-I",
         fmtstr="%d",
     ),
     pulse_charge_counter=device(
@@ -56,6 +56,7 @@ devices = dict(
         timers=["timer"],
         counters=["pulse_counter", "pulse_charge_counter"],
         hist_schema="hs01",
+        timeoutinterval=30,
     ),
 )
 

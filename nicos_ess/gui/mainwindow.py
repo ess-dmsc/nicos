@@ -44,7 +44,7 @@ from nicos.guisupport.qt import (
     QSystemTrayIcon,
     Qt,
     QTimer,
-    QWebView,
+    QWebEngineView,
     pyqtSignal,
     pyqtSlot,
 )
@@ -63,7 +63,6 @@ from nicos.utils import (
 )
 from nicos_ess.gui.dialogs.auth import ConnectionDialog
 from nicos_ess.gui.dialogs.settings import SettingsDialog
-from nicos_ess.gui.panels.setups import SetupsPanel
 from nicos_ess.gui.utils import get_icon
 
 try:
@@ -177,7 +176,6 @@ class MainWindow(DlgUtils, QMainWindow):
         self.client.cache.connect(self.on_client_cache)
         self.client.showhelp.connect(self.on_client_showhelp)
         self.client.clientexec.connect(self.on_client_clientexec)
-        self.client.plugplay.connect(self.on_client_plugplay)
         self.client.watchdog.connect(self.on_client_watchdog)
         self.client.prompt.connect(self.on_client_prompt)
 
@@ -564,11 +562,11 @@ class MainWindow(DlgUtils, QMainWindow):
             and self.client.user_level >= ADMIN
         )
 
-        self.actionConnect.setIcon(get_icon("power_off-24px.svg"))
+        self.actionConnect.setIcon(get_icon("logout-24px.svg"))
         self.actionExpert.setEnabled(True)
         self.actionViewOnly.setEnabled(True)
         self.actionEmergencyStop.setEnabled(not self.client.viewonly)
-        self.actionConnect.setText("Disconnect")
+        self.actionConnect.setText("Sign out")
         self.actionViewOnly.setChecked(self.client.viewonly)
 
         # set focus to command input, if present
@@ -593,8 +591,8 @@ class MainWindow(DlgUtils, QMainWindow):
     def on_client_disconnected(self):
         self.adminLabel.setVisible(False)
         self.setStatus("disconnected")
-        self.actionConnect.setIcon(get_icon("power-24px.svg"))
-        self.actionConnect.setText("Connect to server...")
+        self.actionConnect.setIcon(get_icon("login-24px.svg"))
+        self.actionConnect.setText("Sign in")
         self.actionExpert.setEnabled(False)
         self.actionViewOnly.setEnabled(False)
         self.actionEmergencyStop.setEnabled(False)
@@ -621,16 +619,6 @@ class MainWindow(DlgUtils, QMainWindow):
                 "Error during clientexec:\n%s",
                 "\n".join(traceback.format_tb(sys.exc_info()[2])),
             )
-
-    def on_client_plugplay(self, data):
-        hide = data[0] != "added"
-        name = data[1]
-
-        for panel in self.panels:
-            if isinstance(panel, SetupsPanel):
-                setups_panel = panel
-                setups_panel.toggle_pnp_setup_visibility(name, hide)
-                break
 
     def on_client_watchdog(self, data):
         if self.watchdogWindow is None:
@@ -711,7 +699,7 @@ class MainWindow(DlgUtils, QMainWindow):
 
     @pyqtSlot()
     def on_actionNicosDocu_triggered(self):
-        if not QWebView:
+        if not QWebEngineView:
             self.showError(
                 "Cannot open documentation window: Qt web extension"
                 " is not available on your system."

@@ -509,16 +509,11 @@ def controller(fw, device_harness):
 def test_hooks_into_the_daemon_once(controller):
     controller.eventfunc("done", {"reqid": "x", "success": True})
 
-    assert len(controller.estop_functions) == 1
     assert controller.events == ["done"]
 
 
-def test_immediate_stop_stops_every_job(controller, two_running_jobs, writer, daemon):
-    func, args = controller.estop_functions[0]
-    with daemon():
-        func(*args)
-
-    assert writer.stopped == list(two_running_jobs)
+def test_immediate_stop_does_not_stop_files(controller):
+    assert controller.estop_functions == []
 
 
 @pytest.mark.parametrize("lost", [False, True])
@@ -542,6 +537,17 @@ def test_finished_script_hands_its_file_to_the_user(controller, start, writer, d
     start()
     with daemon():
         controller.eventfunc("done", {"reqid": "script 1", "success": True})
+        controller.eventfunc("done", {"reqid": "script 1", "success": False})
+
+    assert not writer.stopped
+
+
+def test_file_started_with_execute_now_survives_the_running_script(
+    controller, fw, writer, daemon, monkeypatch
+):
+    with daemon() as daemon_session:
+        monkeypatch.setattr(daemon_session, "checkParallel", lambda: True)
+        fw.start_job()
         controller.eventfunc("done", {"reqid": "script 1", "success": False})
 
     assert not writer.stopped
