@@ -1,0 +1,65 @@
+description = "The just-bin-it histogrammer."
+
+devices = dict(
+    det_image1=device(
+        "nicos_ess.devices.datasources.just_bin_it.JustBinItImage",
+        description="A just-bin-it image channel",
+        hist_topic="local_visualisation",
+        data_topic="local_detector",
+        brokers=["localhost:9092"],
+        unit="evts",
+        hist_type="1-D TOF",
+        det_width=900,
+        det_height=15,
+        det_range=(1, 13500),
+    ),
+    det_image2=device(
+        "nicos_ess.devices.datasources.just_bin_it.JustBinItImage",
+        description="A just-bin-it image channel",
+        hist_topic="local_visualisation",
+        data_topic="local_detector",
+        brokers=["localhost:9092"],
+        unit="evts",
+        hist_type="2-D TOF",
+        det_width=900,
+        det_height=15,
+        det_range=(1, 13500),
+        tof_range=(0, 10000000),
+    ),
+    timer=device(
+        "nicos_ess.devices.timer.TimerChannel",
+        description="Timer",
+        fmtstr="%.2f",
+        unit="s",
+    ),
+    # pulse_counter=device(
+    #     "nicos_ess.devices.epics.pulse_counter.PulseCounter",
+    #     description="EVR Pulse Counter",
+    #     readpv="YMIR:Ctrl-EVR-001:EvtNiSyncCnt-I",
+    #     fmtstr="%d",
+    # ),
+    # pulse_charge_counter=device(
+    #     "nicos_ess.devices.epics.pulse_charge_counter.PulseChargeCounter",
+    #     description="Charge counter",
+    #     readpv="A2T-130LWU:PBI-BCM-001:PulseChargeR",
+    #     fmtstr="%d",
+    # ),
+    det=device(
+        "nicos_ess.devices.datasources.just_bin_it.JustBinItDetector",
+        description="The just-bin-it histogrammer",
+        brokers=["localhost:9092"],
+        unit="",
+        command_topic="local_jbi_commands",
+        response_topic="local_jbi_responses",
+        statustopic=["local_jbi_heartbeat"],
+        images=["det_image1", "det_image2"],
+        timers=["timer"],
+        # counters=["pulse_counter", "pulse_charge_counter"],
+        hist_schema="hs01",
+        timeoutinterval=30,
+    ),
+)
+
+startupcode = """
+SetDetectors(det)
+"""
