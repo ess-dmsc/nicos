@@ -1244,8 +1244,8 @@ class Experiment(Device):
             self.log.debug("disabled directory %s", proposalpath)
 
     def _setMode(self, mode):
-        if self.elog:
-            self._eloghandler.disabled = mode != MASTER
+        # if self.elog:
+        #     self._eloghandler.disabled = mode != MASTER
         Device._setMode(self, mode)
 
     def _createCustomProposalSymlink(self):
