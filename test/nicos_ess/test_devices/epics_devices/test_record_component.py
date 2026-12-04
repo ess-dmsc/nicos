@@ -492,6 +492,20 @@ class TestDynamicEnumParam:
         with pytest.raises(ConfigurationError, match="invalid value"):
             device.heater_range = "Medium"
 
+    def test_creates_device_when_enum_index_is_outside_the_choices(
+        self, daemon_device_harness, fake_backend
+    ):
+        # A record that has not processed since the IOC started reports an
+        # index past the end of its choices.
+        prepare_dynamic_enum_backend(fake_backend)
+        fake_backend.values["SIM:RANGE"] = 3
+
+        device = daemon_device_harness.create_master(
+            DynamicEnumProbe, name="dynamic_enum", pv_root="SIM:"
+        )
+
+        assert device.heater_range == "<undefined>"
+
     def test_instances_keep_independent_enum_choice_objects(
         self, daemon_device_harness, fake_backend
     ):
