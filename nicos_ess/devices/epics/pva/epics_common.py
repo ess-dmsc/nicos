@@ -36,6 +36,7 @@ from nicos.core import (
     pvname,
     status,
 )
+from nicos.devices.epics.status import UNDEFINED
 from nicos_ess.devices.mixins import HasNexusConfig
 
 DEFAULT_EPICS_PROTOCOL = os.environ.get("DEFAULT_EPICS_PROTOCOL", "pva")
@@ -139,7 +140,11 @@ class EpicsEnumParam(oneof):
         self.__doc__ = f"EPICS enum choices from channel {channel!r}"
 
     def __call__(self, val=None):
-        return val if not self.vals else super().__call__(val)
+        # An enum record that has not processed since the IOC started can have
+        # an index outside its choices, and the wrappers read that as UNDEFINED.
+        if not self.vals or val == UNDEFINED:
+            return val
+        return super().__call__(val)
 
     def set_choices(self, choices):
         self.vals = tuple(choices)
@@ -1175,6 +1180,8 @@ class EpicsMappedChoiceSupport:
         return self.mapping.get(target, target)
 
     def _normalize_readback(self, value):
+        if value == UNDEFINED:
+            return value
         if not hasattr(self, "_inverse_mapping"):
             self._inverse_mapping = {}
         if isinstance(value, str):
@@ -1203,3 +1210,9 @@ class EpicsMappedChoiceSupport:
         if self._epics.cache_key_for(update.channel) == "value":
             update = replace(update, value=self._normalize_readback(update.value))
         super()._on_channel_update(update)
+
+    def _compute_status(self, maxage=0):
+        if self._read_channel_cached("read", maxage=maxage) == UNDEFINED:
+            pv = self._epics.pv_name_for("read")
+            return status.WARN, f"PV {pv} has an undefined value"
+        return super()._compute_status(maxage)

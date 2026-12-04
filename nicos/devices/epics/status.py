@@ -23,6 +23,9 @@
 
 from nicos.core import status
 
+# What pvget shows for an enum index that is not among the choices
+UNDEFINED = "<undefined>"
+
 SEVERITY_TO_STATUS = {
     0: status.OK,  # NO_ALARM
     1: status.WARN,  # MINOR

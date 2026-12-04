@@ -26,6 +26,7 @@ from nicos.core import (
 )
 from nicos.core.mixins import AutoDevice, HasAutoDevices, HasPrecision, HasTimeout
 from nicos.devices.abstract import MappedMoveable
+from nicos.devices.epics.status import UNDEFINED
 from nicos_ess.devices.chopper_math import angle_distance, phase_deg, wrap360
 from nicos_ess.devices.epics.pva import (
     EpicsManualMappedAnalogMoveable,
@@ -700,6 +701,8 @@ class EssChopper(
         state = read("state")
         if state == "Comms not ok":
             return status.ERROR, state
+        if state == UNDEFINED:
+            return status.WARN, "the chopper state is undefined"
         if state in TRANSITIONAL_STATES:
             return status.BUSY, state
         if state == "Ready" and self._parking(read):
