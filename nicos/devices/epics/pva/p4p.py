@@ -31,15 +31,12 @@ from p4p.client.thread import Cancelled, Context, Subscription
 
 from nicos.commands import helparglist, hiddenusercommand
 from nicos.core import CommunicationError, status
-from nicos.devices.epics.status import SEVERITY_TO_STATUS
+from nicos.devices.epics.status import SEVERITY_TO_STATUS, UNDEFINED
 
 # Same context can be shared across all devices.
 # nt=False tells p4p not to try to map types itself
 # we want to do this manually to avoid information loss
 _CONTEXT = Context("pva", nt=False)
-
-# What pvget shows for an enum index that is not among the choices
-UNDEFINED = "<undefined>"
 
 
 def _safe_monitor(context, name, callback, request, notify_disconnect):

@@ -27,7 +27,7 @@ EpicsManualMappedAnalogMoveable."""
 
 import pytest
 
-from nicos.core import ConfigurationError, InvalidValueError, PositionError, status
+from nicos.core import ConfigurationError, InvalidValueError, status
 from nicos_ess.devices.epics.pva.epics_devices import (
     EpicsManualMappedAnalogMoveable,
     EpicsMappedMoveable,
@@ -220,7 +220,7 @@ class TestEpicsMappedValueContract:
                 **config,
             )
 
-    def test_poller_callback_rejects_unknown_raw_value(
+    def test_poller_callback_caches_undefined_index_with_warning(
         self, device_harness, fake_backend, device_cls, device_config
     ):
         config = dict(device_config)
@@ -235,13 +235,15 @@ class TestEpicsMappedValueContract:
             **config,
         )
 
-        # Invalid updates are reported through status and must not be cached.
         fake_backend.emit_update(config["readpv"], value=99, units="")
 
-        assert device_harness.run("poller", device._cache.get, device, "value") is None
         assert (
-            device_harness.run("poller", device._cache.get, device, "status")[0]
-            == status.UNKNOWN
+            device_harness.run("poller", device._cache.get, device, "value")
+            == "<undefined>"
+        )
+        assert device_harness.run("poller", device._cache.get, device, "status") == (
+            status.WARN,
+            "PV SIM:MAP has an undefined value",
         )
 
     def test_poller_callback_refreshes_mapping_for_new_raw_value(
@@ -310,7 +312,7 @@ class TestEpicsMappedValueContract:
             "ERROR": 2,
         }
 
-    def test_daemon_direct_read_rejects_unmapped_raw_value(
+    def test_daemon_direct_read_returns_undefined_index_with_warning(
         self, device_harness, fake_backend, device_cls, device_config
     ):
         config = dict(device_config)
@@ -326,8 +328,11 @@ class TestEpicsMappedValueContract:
             **config,
         )
 
-        with pytest.raises(PositionError):
-            device_harness.run("daemon", device.read, 0)
+        assert device_harness.run("daemon", device.read, 0) == "<undefined>"
+        assert device_harness.run("daemon", device.status, 0) == (
+            status.WARN,
+            "PV SIM:MAP has an undefined value",
+        )
 
     def test_daemon_direct_read_maps_raw_numeric_value(
         self, device_harness, fake_backend, device_cls, device_config

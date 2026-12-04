@@ -24,7 +24,7 @@
 
 import pytest
 
-from nicos.core import MoveError, PositionError, status
+from nicos.core import CommunicationError, MoveError, PositionError, status
 from nicos_ess.devices.epics.pva import epics_common, shutter
 from test.nicos_ess.test_devices.doubles import FakeEpicsBackend
 
@@ -35,10 +35,11 @@ def fake_backend(monkeypatch):
         def __init__(self):
             super().__init__()
             self._ack_due = False
+            self.acknowledges = True
 
         def put_pv_value(self, pvname, value, wait=False):
             super().put_pv_value(pvname, value, wait)
-            if pvname == "SIM:SHUTTER:WRITE":
+            if pvname == "SIM:SHUTTER:WRITE" and self.acknowledges:
                 self._ack_due = True
 
         def get_pv_value(self, pvname, as_string=False):
@@ -273,6 +274,27 @@ class TestEpicsShutterHarness:
             "In beam",
         )
         assert device_harness.run("daemon", daemon_device.isCompleted) is True
+
+    def test_start_does_not_take_an_undefined_status_code_as_acknowledgement(
+        self, device_harness, fake_backend
+    ):
+        # The status code record has not processed since the IOC restarted.
+        fake_backend.values["SIM:SHUTTER:STATUS"] = 9
+        fake_backend.acknowledges = False
+        daemon_device = device_harness.create(
+            "daemon",
+            shutter.EpicsShutter,
+            name="epics_shutter",
+            readpv="SIM:SHUTTER:READ",
+            writepv="SIM:SHUTTER:WRITE",
+            statuspv="SIM:SHUTTER:STATUS",
+            msgtxt="SIM:SHUTTER:MSGTXT",
+            monitor=False,
+            epicstimeout=0.1,
+        )
+
+        with pytest.raises(CommunicationError, match="timeout waiting for status_code"):
+            device_harness.run("daemon", daemon_device.start, "Open")
 
     def test_status_code_completion_works_without_monitors_or_pollinterval(
         self, device_harness, fake_backend

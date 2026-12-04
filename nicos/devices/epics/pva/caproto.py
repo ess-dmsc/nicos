@@ -29,7 +29,7 @@ from caproto.threading.client import Context
 
 from nicos.commands import helparglist, hiddenusercommand
 from nicos.core import CommunicationError, anytype, status
-from nicos.devices.epics.status import SEVERITY_TO_STATUS
+from nicos.devices.epics.status import SEVERITY_TO_STATUS, UNDEFINED
 
 FTYPE_TO_TYPE = {
     ChannelType.STRING: str,
@@ -82,9 +82,6 @@ STATUS_TO_MESSAGE = {
 
 # Same context can be shared across all devices.
 _Context = Context()
-
-# What pvget shows for an enum index that is not among the choices
-UNDEFINED = "<undefined>"
 
 
 @hiddenusercommand
