@@ -97,8 +97,8 @@ class Authenticator(LDAPAuthenticator):
     def _connect_using_user_id(self, user_id):
         conn = ldap3.Connection(
             self.uri[0],
-            user = nicoskeystore.getCredential("ldap_password")
-            password = nicoskeystore.getCredential("ldap_password")
+            user=nicoskeystore.getCredential("ldap_user"),
+            password=nicoskeystore.getCredential("ldap_password"),
             auto_bind=True,
             read_only=True,
         )
@@ -107,5 +107,5 @@ class Authenticator(LDAPAuthenticator):
             if len(conn.entries) > 0:
                 return User(conn.entries[0].sAMAccountName.value, USER)
         raise AuthenticationError(
-            "User could not be determined from card. Please use manual sign in"
+            "User could not be determined from card. Please enter credentials manually."
         )
