@@ -261,14 +261,8 @@ class EssExperiment(Experiment):
         return users
 
     def _user_from_cache(self, user):
-        if len(user) == 5:
-            first, last, fed_id, org, email = user
-        else:
-            # TODO: remove this branch once the yuos_query version that
-            # writes the email to the cache is released.
-            first, last, fed_id, org = user
-            email = ""
-        return self._create_user(f"{first} {last}", email, org, fed_id)
+        name = f"{user.firstname} {user.lastname}"
+        return self._create_user(name, user.email, user.organisation, user.fed_id)
 
     def _create_user(self, name, email, affiliation, fed_id):
         return {
