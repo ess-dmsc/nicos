@@ -83,8 +83,8 @@ def generateMetainfo():
         except Exception as err:
             device.log.warning("could not collect metadata, skipping", exc=err)
             continue
-        for key, value, strvalue, unit, category in info:
-            metainfo[device.name, key] = (value, strvalue, unit, category)
+        for key, parinfo in info:
+            metainfo[device.name, key] = parinfo
     return metainfo
 
 

@@ -41,6 +41,7 @@ from nicos.core import (
 )
 from nicos.core.constants import POINT, SCAN, SUBSCAN
 from nicos.core.data.dataset import PointDataset, ScanData, ScanDataset
+from nicos.core.device import DeviceParInfo
 from nicos.devices.datasinks import FileSink
 from nicos.utils import LOCALE_ENCODING, tabulated
 
@@ -174,10 +175,13 @@ class AsciiScanfileSinkHandler(DataSinkHandler):
         ]:
             self._write_comment("%25s : %s" % (name, value))
         bycategory = {}
-        for (devname, key), (_, val, unit, category) in ds.metainfo.items():
-            if category:
-                bycategory.setdefault(category, []).append(
-                    ("%s_%s" % (devname, key), (val + " " + unit).strip())
+        for (devname, key), info in ds.metainfo.items():
+            if info.category:
+                bycategory.setdefault(info.category, []).append(
+                    (
+                        "%s_%s" % (devname, key),
+                        (info.strvalue + " " + info.unit).strip(),
+                    )
                 )
         for category, catname in INFO_CATEGORIES:
             if category not in bycategory:
@@ -265,18 +269,18 @@ class AsciiScanfileReader:
     def getMetainfoKey(self, line):
         return line.rsplit("_", 1)
 
-    def getMetainfoValue(self, line):
+    def getMetainfoValue(self, line, entry):
         session.log.debug(line)
         if line:
             res = self.re_number_unit.match(line)
             if res:
                 v = res.group(1)
-                return (v, v, res.group(2))
+                return DeviceParInfo(v, v, res.group(2), entry)
             res = self.re_collection_unit.match(line)
             if res:
                 v = res.group(1)
-                return (v, v, res.group(5) or "")
-        return (line, line, "")
+                return DeviceParInfo(v, v, res.group(5) or "", entry)
+        return DeviceParInfo(line, line, "", entry)
 
     @property
     def scandata(self):
@@ -295,7 +299,7 @@ class AsciiScanfileReader:
                 return "counter"
             return "other"
 
-        with open(filename, "r", encoding=LOCALE_ENCODING) as f:
+        with open(filename, encoding=LOCALE_ENCODING) as f:
             for line in f:
                 lin = line.strip()
                 if lin.startswith("###"):
@@ -363,8 +367,8 @@ class AsciiScanfileReader:
                         key, value = self.getKeyValue(lin)
                         devname, devkey = self.getMetainfoKey(key)
                         self.metainfo[devname, devkey] = self.getMetainfoValue(
-                            value
-                        ) + (entry,)
+                            value, entry
+                        )
                         session.log.debug("%s: %s=%s", entry, key, value)
                         session.log.debug("    %s %s", devname, devkey)
                 else:
@@ -398,6 +402,4 @@ class AsciiScanfileSink(FileSink):
 
     def doUpdateCommentchar(self, value):
         if len(value) > 1:
-            raise ConfigurationError(
-                "comment character should only be " "one character"
-            )
+            raise ConfigurationError("comment character should only be one character")
