@@ -61,8 +61,8 @@ from nicos.utils import (
     importString,
     parseConnectionString,
 )
-from nicos_ess.gui.dialogs.auth_card import CardConnectionDialog
 from nicos_ess.gui.dialogs.auth import ConnectionDialog
+from nicos_ess.gui.dialogs.auth_card import CardConnectionDialog
 from nicos_ess.gui.dialogs.settings import SettingsDialog
 from nicos_ess.gui.utils import get_icon
 
@@ -112,7 +112,13 @@ class MainWindow(DlgUtils, QMainWindow):
     default_facility_logo = ":/ess-logo-auth"
 
     def __init__(
-        self, log, gui_conf, viewonly=False, default_server=None, default_user=None, use_card_reader=False
+        self,
+        log,
+        gui_conf,
+        viewonly=False,
+        default_server=None,
+        default_user=None,
+        use_card_reader=False,
     ):
         QMainWindow.__init__(self)
         DlgUtils.__init__(self, "NICOS")
@@ -770,7 +776,7 @@ class MainWindow(DlgUtils, QMainWindow):
         self.actionConnect.setChecked(False)  # gets set by connection event
 
         ret = None
-        if self. use_card_reader:
+        if self.use_card_reader:
             # Try using a card-reader
             ret = CardConnectionDialog.getConnectionData(
                 self, self.connpresets, self.default_server, self.default_user
@@ -780,7 +786,7 @@ class MainWindow(DlgUtils, QMainWindow):
             ret = ConnectionDialog.getConnectionData(
                 self, self.connpresets, self.default_server, self.default_user
             )
-            
+
         new_name, new_data, save, _ = ret
 
         if new_data is None:

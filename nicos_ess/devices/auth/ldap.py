@@ -29,7 +29,7 @@ class Authenticator(LDAPAuthenticator):
         if username.isdigit():
             # It is from a card reader.
             return self._connect_using_user_id(username)
-            
+
         connection = self._connect_to_server(username, password)
         group = None
         for org_unit in self.org_units:
@@ -104,6 +104,7 @@ class Authenticator(LDAPAuthenticator):
         for ou in self.org_units:
             conn.search(ou, f"(extensionAttribute7={user_id})", attributes=["*"])
             if len(conn.entries) > 0:
-                print("Welcome", conn.entries[0].sAMAccountName.value)
                 return User(conn.entries[0].sAMAccountName.value, USER)
-        raise AuthenticationError(f"User could not be determined from card. Please use manual sign in")
+        raise AuthenticationError(
+            "User could not be determined from card. Please use manual sign in"
+        )

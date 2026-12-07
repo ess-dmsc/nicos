@@ -1,11 +1,18 @@
 """Dialog for entering authentication data."""
 
-import getpass
-from collections import OrderedDict
-
 from nicos.clients.base import ConnectionData
 from nicos.clients.gui.utils import loadUi
-from nicos.guisupport.qt import QDialog, QPixmap, QSize, QObject, QEvent, Qt, QLineEdit, QIntValidator, pyqtSlot
+from nicos.guisupport.qt import (
+    QDialog,
+    QEvent,
+    QIntValidator,
+    QLineEdit,
+    QObject,
+    QPixmap,
+    QSize,
+    Qt,
+    pyqtSlot,
+)
 from nicos.protocols.daemon.classic import DEFAULT_PORT
 from nicos.utils import findResource
 
@@ -22,7 +29,7 @@ class PinCodeDialog(QDialog):
     @pyqtSlot()
     def on_btn_cancel_clicked(self):
         self.close()
-        
+
     @pyqtSlot()
     def on_btn_ok_clicked(self):
         if len(self.txt_pincode.text()) < 4:
@@ -34,9 +41,7 @@ class CardConnectionDialog(QDialog):
     """A dialog to request connection parameters."""
 
     @classmethod
-    def getConnectionData(
-        cls, parent, connpresets, default_server, default_user
-    ):
+    def getConnectionData(cls, parent, connpresets, default_server, default_user):
         self = cls(parent, connpresets)
         ret = self.exec()
         if ret != QDialog.DialogCode.Accepted:
@@ -49,9 +54,7 @@ class CardConnectionDialog(QDialog):
         except ValueError:
             host = default_server
             port = DEFAULT_PORT
-        new_data = ConnectionData(
-            host, port, self.user_id, ""
-        )
+        new_data = ConnectionData(host, port, self.user_id, "")
         return None, new_data, None, ""
 
     def __init__(self, parent, connpresets):
@@ -61,7 +64,9 @@ class CardConnectionDialog(QDialog):
             self.logoLabel.setPixmap(QPixmap(parent.facility_logo))
         self.user_id = None
 
-        self.btn_use_login.installEventFilter(SwipeCardReader(self, lambda s: self.request_pincode(s)))
+        self.btn_use_login.installEventFilter(
+            SwipeCardReader(self, lambda s: self.request_pincode(s))
+        )
 
         self.resize(QSize(self.width(), self.minimumSize().height()))
 
@@ -79,13 +84,16 @@ class SwipeCardReader(QObject):
         self.current_id = ""
 
     def eventFilter(self, source, event):
-        num_keys = {48+x for x in range(10)}
-        if event.type() == QEvent.Type.KeyPress and event.key() in {Qt.Key.Key_Enter, Qt.Key.Key_Return}:
+        num_keys = {48 + x for x in range(10)}
+        if event.type() == QEvent.Type.KeyPress and event.key() in {
+            Qt.Key.Key_Enter,
+            Qt.Key.Key_Return,
+        }:
             self.callback(self.current_id)
             self.current_id = ""
             return True
         elif event.type() == QEvent.Type.KeyPress and event.key() in num_keys:
             self.current_id += chr(event.key())
             return True
-            
+
         return QObject.eventFilter(self, source, event)

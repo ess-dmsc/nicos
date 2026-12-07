@@ -169,7 +169,9 @@ def main(_argv):
     mainwindow_cls = importString(
         gui_conf.options.get("mainwindow_class", "nicos_ess.gui.mainwindow.MainWindow")
     )
-    mainwindow = mainwindow_cls(log, gui_conf, opts.viewonly, opts.server, opts.user, opts.use_card_reader)
+    mainwindow = mainwindow_cls(
+        log, gui_conf, opts.viewonly, opts.server, opts.user, opts.use_card_reader
+    )
     log.addHandler(DebugHandler(mainwindow))
 
     if opts.connect:
