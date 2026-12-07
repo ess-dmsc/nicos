@@ -1,7 +1,7 @@
 from copy import deepcopy
 
 from nicos.clients.gui.utils import loadUi
-from nicos.guisupport.qt import QListWidgetItem, Qt, QTableWidgetItem
+from nicos.guisupport.qt import QEvent, QListWidgetItem, Qt, QTableWidgetItem
 from nicos.utils import findResource
 from nicos_ess.gui.panels.panel import PanelBase
 
@@ -43,7 +43,22 @@ class SamplePanel(PanelBase):
     def has_changes(self):
         return self.pending_samples != self.applied_samples
 
+    def _update_unsaved_marks(self):
+        # grey italic in the list for samples that are new or changed
+        for row in range(self.list.count()):
+            item = self.list.item(row)
+            sample = self.pending_samples[item.data(Qt.ItemDataRole.UserRole)]
+            if sample in self.applied_samples:
+                item.setData(Qt.ItemDataRole.FontRole, None)
+                item.setData(Qt.ItemDataRole.ForegroundRole, None)
+            else:
+                font = item.font()
+                font.setItalic(True)
+                item.setFont(font)
+                item.setForeground(Qt.GlobalColor.gray)
+
     def _update_reminder_label(self):
+        self._update_unsaved_marks()
         if self.has_changes():
             self.apply_reminder_label.setText(
                 "Changes to the samples have not been applied!"
@@ -66,8 +81,9 @@ class SamplePanel(PanelBase):
         has_selection = bool(self.list.selectedItems())
         self.txt_sample_name.setEnabled(has_selection)
         self.table.setEnabled(has_selection)
-        self.btn_duplicate.setEnabled(has_selection)
-        self.btn_delete.setEnabled(has_selection)
+        is_selected = has_selection and self.list.hasFocus()
+        self.btn_duplicate.setEnabled(is_selected)
+        self.btn_delete.setEnabled(is_selected)
         self.sample_label.setEnabled(has_selection)
         self.metadata_label.setEnabled(has_selection)
 
@@ -104,10 +120,13 @@ class SamplePanel(PanelBase):
         self.ignore_table_changes = False
 
     def on_sample_name_changed(self, text):
+        name = text.strip()
+        if not name:
+            return  # an empty name is not saved, the sample keeps its last name
         selected_item = self.list.selectedItems()[0]
-        selected_item.setText(text)
+        selected_item.setText(name)
         index = selected_item.data(Qt.ItemDataRole.UserRole)
-        self.pending_samples[index]["samplename"] = text
+        self.pending_samples[index]["samplename"] = name
         self._update_reminder_label()
 
     def on_table_item_changed(self, item):
@@ -118,39 +137,53 @@ class SamplePanel(PanelBase):
         self.pending_samples[index] = {"samplename": name, **self._get_table_data()}
         self._update_reminder_label()
 
-    def _new_sample_btn_clicked(self):
-        new_sample_index = len(self.pending_samples)
-        new_name = "untitled"
-        self.pending_samples.append({"samplename": new_name})
-
-        item = QListWidgetItem(new_name)
-        item.setData(Qt.ItemDataRole.UserRole, new_sample_index)
+    def _add_sample(self, sample):
+        self.pending_samples.append(sample)
+        item = QListWidgetItem(sample["samplename"])
+        item.setData(Qt.ItemDataRole.UserRole, len(self.pending_samples) - 1)
         self.list.addItem(item)
         self.list.setCurrentItem(item)
+        self.txt_sample_name.setFocus()  # set focus on editing field to encourage renaming
+
+    def _new_sample_btn_clicked(self):
+        self._add_sample({"samplename": self.increment_sample_name("untitled")})
 
     def _duplicate_sample_btn_clicked(self):
-        sample_to_duplicate = self.list.currentItem()
-        index = sample_to_duplicate.data(Qt.ItemDataRole.UserRole)
-        name = sample_to_duplicate.text()
-        new_sample_index = len(self.pending_samples)
+        index = self.list.currentItem().data(Qt.ItemDataRole.UserRole)
+        sample = deepcopy(self.pending_samples[index])
+        sample["samplename"] = self.increment_sample_name(sample["samplename"])
+        self._add_sample(sample)
 
-        self.pending_samples.append(deepcopy(self.pending_samples[index]))
-        self.pending_samples[~0]["samplename"] = name
-
-        item = QListWidgetItem(name)
-        item.setData(Qt.ItemDataRole.UserRole, new_sample_index)
-        self.list.addItem(item)
-        self.list.setCurrentItem(item)
+    def increment_sample_name(self, name):
+        # count up the number at the end until the name is not taken
+        base = name.rstrip("0123456789")
+        number = int(name[len(base) :] or 0)
+        if base == name:
+            base += " "
+        taken = {sample["samplename"] for sample in self.pending_samples}
+        new_name = name
+        while new_name in taken:
+            number += 1
+            new_name = f"{base}{number}"
+        return new_name
 
     def _apply_changes_btn_clicked(self):
         if self._has_duplicate_property_names():
             self.showError("Please make sure no metadata has the same property name.")
             return
+        if self._has_duplicate_sample_names():
+            self.showError("Please make sure you have unique sample names.")
+            return
         self.save_sample_data(self.pending_samples)
 
     def _has_duplicate_property_names(self):
         cells = [self.table.item(row, 0) for row in range(self.table.rowCount())]
-        names = [cell.text() for cell in cells if cell is not None]
+        names = [cell.text().strip() for cell in cells if cell is not None]
+        names = [name for name in names if name]  # empty ones are not saved
+        return len(names) != len(set(names))
+
+    def _has_duplicate_sample_names(self):
+        names = [sample["samplename"] for sample in self.pending_samples]
         return len(names) != len(set(names))
 
     def _get_table_data(self):
@@ -158,10 +191,11 @@ class SamplePanel(PanelBase):
         for row in range(self.table.rowCount()):
             if self.table.item(row, 0) is None:
                 continue
-            key = self.table.item(row, 0).text()
+            key = self.table.item(row, 0).text().strip()
             val_item = self.table.item(row, 1)
-            val = val_item.text() if val_item else ""
-            table_data[key] = val
+            val = val_item.text().strip() if val_item else ""
+            if key:
+                table_data[key] = val
         return table_data
 
     def _discard_changes_btn_clicked(self):
@@ -187,7 +221,17 @@ class SamplePanel(PanelBase):
         policy = self.btn_apply_changes.sizePolicy()
         policy.setRetainSizeWhenHidden(True)
         self.btn_apply_changes.setSizePolicy(policy)
+        # clicking these must not take the focus away from the list
+        self.btn_duplicate.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.btn_delete.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.list.installEventFilter(self)
         self._add_signals()
+
+    def eventFilter(self, obj, event):
+        focus_events = (QEvent.Type.FocusIn, QEvent.Type.FocusOut)
+        if obj is self.list and event.type() in focus_events:
+            self._update_enabled_widgets()
+        return PanelBase.eventFilter(self, obj, event)
 
     def _add_signals(self):
         self.list.itemSelectionChanged.connect(self._on_sample_selected)
