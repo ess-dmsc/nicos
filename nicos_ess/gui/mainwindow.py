@@ -112,7 +112,7 @@ class MainWindow(DlgUtils, QMainWindow):
     default_facility_logo = ":/ess-logo-auth"
 
     def __init__(
-        self, log, gui_conf, viewonly=False, default_server=None, default_user=None
+        self, log, gui_conf, viewonly=False, default_server=None, default_user=None, use_card_reader=False
     ):
         QMainWindow.__init__(self)
         DlgUtils.__init__(self, "NICOS")
@@ -155,6 +155,9 @@ class MainWindow(DlgUtils, QMainWindow):
 
         # default user to suggest
         self.default_user = default_user
+
+        # whether to use a card reader
+        self.use_card_reader = use_card_reader
 
         # set up the initial connection data
         self.setConnData(
@@ -766,10 +769,12 @@ class MainWindow(DlgUtils, QMainWindow):
 
         self.actionConnect.setChecked(False)  # gets set by connection event
 
-        # Try using a card-reader
-        ret = CardConnectionDialog.getConnectionData(
-            self, self.connpresets, self.default_server, self.default_user
-        )
+        ret = None
+        if self. use_card_reader:
+            # Try using a card-reader
+            ret = CardConnectionDialog.getConnectionData(
+                self, self.connpresets, self.default_server, self.default_user
+            )
         if ret is None:
             # Log in manually
             ret = ConnectionDialog.getConnectionData(

@@ -81,6 +81,14 @@ def parseargs():
         default=None,
         help="the suggested user to log on as",
     )
+    parser.add_argument(
+        "-r",
+        "--use-card-reader",
+        dest="use_card_reader",
+        default=False,
+        action="store_true",
+        help="enable log in via card reader",
+    )
     return parser.parse_args()
 
 
@@ -161,7 +169,7 @@ def main(_argv):
     mainwindow_cls = importString(
         gui_conf.options.get("mainwindow_class", "nicos_ess.gui.mainwindow.MainWindow")
     )
-    mainwindow = mainwindow_cls(log, gui_conf, opts.viewonly, opts.server, opts.user)
+    mainwindow = mainwindow_cls(log, gui_conf, opts.viewonly, opts.server, opts.user, opts.use_card_reader)
     log.addHandler(DebugHandler(mainwindow))
 
     if opts.connect:

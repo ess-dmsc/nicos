@@ -1,6 +1,6 @@
 import ldap3
 
-from nicos.core import GUEST, Override, Param, User, listof
+from nicos.core import GUEST, USER, Override, Param, User, listof
 from nicos.services.daemon.auth import AuthenticationError
 from nicos.services.daemon.auth.ldap import Authenticator as LDAPAuthenticator
 
@@ -16,6 +16,7 @@ class Authenticator(LDAPAuthenticator):
             default=[
                 "OU=Science Users,OU=ESS Users,DC=esss,DC=lu,DC=se",
                 "OU=Employees,OU=ESS Users,DC=esss,DC=lu,DC=se",
+                "OU=Consultants,OU=ESS Users,DC=esss,DC=lu,DC=se",
             ],
         ),
     }
@@ -25,6 +26,10 @@ class Authenticator(LDAPAuthenticator):
     }
 
     def authenticate(self, username, password):
+        if username.isdigit():
+            # It is from a card reader.
+            return self._connect_using_user_id(username)
+            
         connection = self._connect_to_server(username, password)
         group = None
         for org_unit in self.org_units:
@@ -87,3 +92,18 @@ class Authenticator(LDAPAuthenticator):
             return None
         except Exception:
             return None
+
+    def _connect_using_user_id(self, user_id):
+        conn = ldap3.Connection(
+            self.uri[0],
+            user="user goes here",
+            password="password goes here",
+            auto_bind=True,
+            read_only=True,
+        )
+        for ou in self.org_units:
+            conn.search(ou, f"(extensionAttribute7={user_id})", attributes=["*"])
+            if len(conn.entries) > 0:
+                print("Welcome", conn.entries[0].sAMAccountName.value)
+                return User(conn.entries[0].sAMAccountName.value, USER)
+        raise AuthenticationError(f"User could not be determined from card. Please use manual sign in")
