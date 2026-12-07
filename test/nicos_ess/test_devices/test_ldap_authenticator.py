@@ -85,17 +85,6 @@ def test_user_not_in_any_org_unit_cannot_log_in(login):
         login("OU=Somewhere Else", "ECDC", grouproles=INSTRUMENT_GROUPROLES)
 
 
-def test_org_unit_role_raises_science_users_to_user(login):
-    user = login(
-        SCIENCE_USERS_OU,
-        None,
-        grouproles=INSTRUMENT_GROUPROLES,
-        orgunitroles={SCIENCE_USERS_OU: "user"},
-    )
-
-    assert user.level == USER
-
-
 def test_explicit_user_role_raises_level(login):
     user = login(
         SCIENCE_USERS_OU,

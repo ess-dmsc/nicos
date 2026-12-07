@@ -1,15 +1,6 @@
 import ldap3
 
-from nicos.core import (
-    ACCESS_LEVELS,
-    GUEST,
-    Override,
-    Param,
-    User,
-    dictof,
-    listof,
-    oneof,
-)
+from nicos.core import GUEST, Override, Param, User, listof
 from nicos.services.daemon.auth import AuthenticationError
 from nicos.services.daemon.auth.ldap import Authenticator as LDAPAuthenticator
 
@@ -27,15 +18,6 @@ class Authenticator(LDAPAuthenticator):
             mandatory=False,
             default=[SCIENCE_USERS_OU, EMPLOYEES_OU],
         ),
-        "orgunitroles": Param(
-            "Minimum access level for every user found in the given org unit, "
-            "regardless of their department",
-            type=dictof(str, oneof(*ACCESS_LEVELS.values())),
-            settable=False,
-            userparam=False,
-            mandatory=False,
-            default={},
-        ),
     }
     parameter_overrides = {
         "groupbasedn": Override(mandatory=False),
@@ -45,29 +27,20 @@ class Authenticator(LDAPAuthenticator):
     def authenticate(self, username, password):
         connection = self._connect_to_server(username, password)
 
-        org_unit = None
-        department = None
-        for candidate_org_unit in self.org_units:
-            user_entry = self._find_user(connection, candidate_org_unit, username)
+        user_entry = None
+        for org_unit in self.org_units:
+            user_entry = self._find_user(connection, org_unit, username)
             if user_entry is not None:
-                org_unit = candidate_org_unit
-                department = self._get_department(user_entry)
                 break
 
-        if org_unit is None:
+        if user_entry is None:
             raise AuthenticationError("Could not authenticate account")
 
-        user_level = self._check_org_unit_rights(org_unit, GUEST)
-        user_level = self._check_explicit_rights(username, user_level)
+        department = self._get_department(user_entry)
+        user_level = self._check_explicit_rights(username, GUEST)
         user_level = self._check_group_rights(department, user_level)
 
         return User(username, user_level)
-
-    def _check_org_unit_rights(self, org_unit, user_level):
-        if org_unit in self.orgunitroles:
-            org_unit_level = self._access_levels[self.orgunitroles[org_unit]]
-            user_level = max(user_level, org_unit_level)
-        return user_level
 
     def _check_group_rights(self, group, user_level):
         if group in self.grouproles:
