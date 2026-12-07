@@ -61,6 +61,7 @@ from nicos.utils import (
     importString,
     parseConnectionString,
 )
+from nicos_ess.gui.dialogs.auth_card import CardConnectionDialog
 from nicos_ess.gui.dialogs.auth import ConnectionDialog
 from nicos_ess.gui.dialogs.settings import SettingsDialog
 from nicos_ess.gui.utils import get_icon
@@ -764,9 +765,17 @@ class MainWindow(DlgUtils, QMainWindow):
             return
 
         self.actionConnect.setChecked(False)  # gets set by connection event
-        ret = ConnectionDialog.getConnectionData(
+
+        # Try using a card-reader
+        ret = CardConnectionDialog.getConnectionData(
             self, self.connpresets, self.default_server, self.default_user
         )
+        if ret is None:
+            # Log in manually
+            ret = ConnectionDialog.getConnectionData(
+                self, self.connpresets, self.default_server, self.default_user
+            )
+            
         new_name, new_data, save, _ = ret
 
         if new_data is None:
