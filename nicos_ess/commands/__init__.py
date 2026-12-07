@@ -12,3 +12,4 @@ from nicos_ess.commands.filewriter import (
     stop_filewriting,
 )
 from nicos_ess.commands.sample import clear_sample_fields, set_sample_fields
+from nicos_ess.commands.scichat import scichat_send
