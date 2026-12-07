@@ -34,7 +34,7 @@ class Authenticator(LDAPAuthenticator):
             settable=False,
             userparam=False,
             mandatory=False,
-            default={SCIENCE_USERS_OU: "user"},
+            default={},
         ),
     }
     parameter_overrides = {
