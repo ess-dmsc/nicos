@@ -3,6 +3,7 @@ import ldap3
 from nicos.core import GUEST, USER, Override, Param, User, listof
 from nicos.services.daemon.auth import AuthenticationError
 from nicos.services.daemon.auth.ldap import Authenticator as LDAPAuthenticator
+from nicos.utils.credentials.keystore import nicoskeystore
 
 
 class Authenticator(LDAPAuthenticator):
@@ -96,8 +97,8 @@ class Authenticator(LDAPAuthenticator):
     def _connect_using_user_id(self, user_id):
         conn = ldap3.Connection(
             self.uri[0],
-            user="user goes here",
-            password="password goes here",
+            user = nicoskeystore.getCredential("ldap_password")
+            password = nicoskeystore.getCredential("ldap_password")
             auto_bind=True,
             read_only=True,
         )
