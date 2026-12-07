@@ -98,12 +98,12 @@ class MultilineController(EpicsDeviceBase, Waitable):
             settable=False,
             internal=True,
         ),
-        "last_measurement_lengths": Param(
-            "Last measurement length array",
-            type=listof(float),
-            settable=False,
-            internal=True,
-        ),
+        # "last_measurement_lengths": Param(
+        #     "Last measurement length array",
+        #     type=listof(float),
+        #     settable=False,
+        #     internal=True,
+        # ),
         "align_min": Param("", type=listof(float), settable=False, internal=True),
         "align_max": Param("", type=listof(float), settable=False, internal=True),
         "measurement_errors": Param(
