@@ -178,7 +178,7 @@ def robot_setup(daemon_device_harness, monkeypatch):
             daemon_device_harness,
             SeleneRobot,
             description="Selene 1 Robot",
-            position_data="/ess/ecdc/nicos/nicos_ess/estia/devices/selene1_data.yml",
+            position_data="nicos_ess/estia/devices/selene1_data.yml",
             engaged1=0.00,
             retracted1=27.10,
             engaged2=0.00,
@@ -407,3 +407,5 @@ class TestSeleneMetrology:
         devices["m_cart"][0].move([1, 4])
         assert devices["m_cart"][0].read() == 0.0
         assert devices["meas_cart_position1"][0][0].read() == 0.0
+
+    # def test_read_gains(self, metrology_setup):
