@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from nicos import session
 from nicos.core.mixins import HasOffset
 from nicos.devices.generic import LockedDevice
 from nicos_ess.devices.epics.pva import epics_common
@@ -35,7 +36,7 @@ def fake_backend(monkeypatch):
     backend.values[f"{PV_ROOT}MeasState-R.SEVR"] = 0
     backend.values[f"{PV_ROOT}FrontEndSplitter-S"] = "1"
     backend.values[f"{PV_ROOT}FESOption-S"] = "1"
-    backend.values[f"{PV_ROOT}MeasStart-S"] = "1"
+    backend.values[f"{PV_ROOT}MeasStart-S"] = "0"
     backend.values[f"{PV_ROOT}AlignmentStart-S"] = "1"
     backend.values[f"{PV_ROOT}MeasPreshot-S"] = np.array([1, 1, 1, 1, 1, 1, 1, 1])
     backend.values[f"{PV_ROOT}DataLenLength-R"] = np.array(
@@ -73,6 +74,7 @@ def fake_backend(monkeypatch):
     backend.values[f"{PV_ROOT}DataLenLSpeedErr-R"] = np.array([0, 0, 0, 0, 0, 0, 0, 0])
     backend.values[f"{PV_ROOT}DataLenLTempErr-R"] = np.array([0, 0, 0, 0, 0, 0, 0, 0])
     backend.values[f"{PV_ROOT}DataLenDAQErr-R"] = np.array([0, 0, 0, 0, 0, 0, 0, 0])
+    backend.value_choices[f"{PV_ROOT}IsGrouped-R"] = ["NO", "GROUPED"]
 
     return backend
 
@@ -314,6 +316,7 @@ def metrology_setup(device_harness, daemon_device_harness, fake_backend):
             channel=8,
         ),
     )
+
     sm1 = (
         _create_master(
             daemon_device_harness,
@@ -346,6 +349,109 @@ def metrology_setup(device_harness, daemon_device_harness, fake_backend):
         "ch_d_v1": ch_d_v1,
         "ch_d_v2": ch_d_v2,
         "sm1": sm1,
+    }
+
+    return devices
+
+
+@pytest.fixture
+def metrology_setup_one_sg2_channel(
+    device_harness, daemon_device_harness, fake_backend, metrology_setup
+):
+    devices = metrology_setup
+    session.devices["ch_d_v1"].shutdown()
+    ch_d_v1 = (
+        _create_master(
+            daemon_device_harness,
+            MultilineChannel,
+            name="ch_d_v1",
+            controller=devices["interferometer"],
+            channel=21,
+        ),
+    )
+    sm1_with_one_sm2_channel = (
+        _create_master(
+            daemon_device_harness,
+            SeleneMetrology,
+            name="sm1_with_one_sm2_channel",
+            m_cart="m_cart",
+            interferometer=devices["interferometer"],
+            ch_u_h1="ch_u_h1",
+            ch_u_h2="ch_u_h2",
+            ch_d_h1="ch_d_h1",
+            ch_d_h2="ch_d_h2",
+            ch_u_v1="ch_u_v1",
+            ch_u_v2="ch_u_v2",
+            ch_d_v1="ch_d_v1",
+            ch_d_v2="ch_d_v2",
+        ),
+    )
+    devices = {
+        "meas_cart_approach1": devices["meas_cart_approach1"],
+        "meas_cart_position1": devices["meas_cart_position1"],
+        "m_cart": devices["m_cart"],
+        "interferometer": devices["interferometer"],
+        "ch_u_h1": devices["ch_u_h1"],
+        "ch_u_h2": devices["ch_u_h2"],
+        "ch_d_h1": devices["ch_d_h1"],
+        "ch_d_h2": devices["ch_d_h2"],
+        "ch_u_v1": devices["ch_u_v1"],
+        "ch_u_v2": devices["ch_u_v2"],
+        "ch_d_v1": ch_d_v1,
+        "ch_d_v2": devices["ch_d_v2"],
+        "sm1": sm1_with_one_sm2_channel,
+    }
+
+    return devices
+
+
+@pytest.fixture
+def metrology_setup_one_wrong_channel(
+    device_harness, daemon_device_harness, fake_backend, metrology_setup
+):
+    devices = metrology_setup
+    del session.devices["ch_d_v1"]
+    ch_d_v1 = (
+        _create_master(
+            daemon_device_harness,
+            MultilineChannel,
+            name="ch_d_v1",
+            controller=devices["interferometer"],
+            channel=56,
+        ),
+    )
+    sm1_with_one_wrong_channel = (
+        _create_master(
+            daemon_device_harness,
+            SeleneMetrology,
+            name="sm1_with_one_wrong_channel",
+            m_cart="m_cart",
+            interferometer=devices["interferometer"],
+            ch_u_h1="ch_u_h1",
+            ch_u_h2="ch_u_h2",
+            ch_d_h1="ch_d_h1",
+            ch_d_h2="ch_d_h2",
+            ch_u_v1="ch_u_v1",
+            ch_u_v2="ch_u_v2",
+            ch_d_v1="ch_d_v1",
+            ch_d_v2="ch_d_v2",
+        ),
+    )
+
+    devices = {
+        "meas_cart_approach1": devices["meas_cart_approach1"],
+        "meas_cart_position1": devices["meas_cart_position1"],
+        "m_cart": devices["m_cart"],
+        "interferometer": devices["interferometer"],
+        "ch_u_h1": devices["ch_u_h1"],
+        "ch_u_h2": devices["ch_u_h2"],
+        "ch_d_h1": devices["ch_d_h1"],
+        "ch_d_h2": devices["ch_d_h2"],
+        "ch_u_v1": devices["ch_u_v1"],
+        "ch_u_v2": devices["ch_u_v2"],
+        "ch_d_v1": ch_d_v1,
+        "ch_d_v2": devices["ch_d_v2"],
+        "sm1": sm1_with_one_wrong_channel,
     }
 
     return devices
@@ -395,17 +501,44 @@ class TestSeleneMetrology:
         devices["sm1"][0].measure()
         assert devices["ch_u_h1"][0].read() == 1.0
 
-    def test_calibrate(self, metrology_setup):
+    def test_calibrate_sm1(self, metrology_setup):
         devices = metrology_setup
         devices["sm1"][0].calibrate()
         assert devices["sm1"][0].if_offset_d_v2 == 0.0
+
+    def test_calibrate_sm1_with_1_sg2_channel(self, metrology_setup_one_sg2_channel):
+        devices = metrology_setup_one_sg2_channel
+        devices["sm1"][0].calibrate()
+        assert devices["ch_d_v1"][0].channel == 21
+
+    def test_calibrate_sm1_with_1_wrong_channel(
+        self, metrology_setup_one_wrong_channel
+    ):
+        devices = metrology_setup_one_wrong_channel
+        with pytest.raises(AssertionError):
+            devices["sm1"][0].calibrate()
 
     def test_move_the_cart(self, metrology_setup):
         """Not testing the device properly yet."""
         devices = metrology_setup
         devices["meas_cart_approach1"][0].maw(30)
-        devices["m_cart"][0].move([1, 4])
-        assert devices["m_cart"][0].read() == 0.0
-        assert devices["meas_cart_position1"][0][0].read() == 0.0
+        devices["m_cart"][0].move(233)
+        devices["sm1"][0].status()
+        assert devices["m_cart"][0].read() == 233
+        assert devices["meas_cart_position1"][0][0].read() == 233
 
-    # def test_read_gains(self, metrology_setup):
+    def test_read_write_pvs(self, metrology_setup, fake_backend):
+        devices = metrology_setup
+        assert devices["ch_u_h1"][0].doReadGain() == 1.0
+
+        fake_backend.emit_update(f"{PV_ROOT}FESOption-S", value=2)
+        fake_backend.emit_update(f"{PV_ROOT}FrontEndSplitter-S", value=2)
+        fake_backend.emit_update(f"{PV_ROOT}MeasStart-S", value=1)
+        fake_backend.emit_update(f"{PV_ROOT}AlignmentStart-S", value=2)
+        fake_backend.emit_update(f"{PV_ROOT}IsGrouped-R", value=0)
+
+        assert devices["interferometer"].doReadFes_Option() == "2"
+        assert devices["interferometer"].doReadFront_End_Splitter() == "2"
+        assert devices["interferometer"].doReadStart_Measurement() == "1"
+        assert devices["interferometer"].doReadAlignment_Process() == "2"
+        assert fake_backend.values[f"{PV_ROOT}IsGrouped-R"] == 0
