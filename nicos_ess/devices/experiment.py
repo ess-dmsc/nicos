@@ -62,8 +62,6 @@ class EssExperiment(Experiment):
             mandatory=False,
             userparam=False,
         ),
-        # `proposal` holds the parent proposal id (e.g. 123456); this holds
-        # the SciCat experiment (child proposal) id (e.g. 123456-1).
         "experiment": Param(
             "SciCat experiment id of the current proposal",
             type=str,

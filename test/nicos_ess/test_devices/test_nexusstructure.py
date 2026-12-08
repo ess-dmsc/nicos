@@ -140,6 +140,7 @@ class TestNexusStructureJsonFile(TestCase):
 
         assert val_of("title") == "Test run"
         assert val_of("experiment_identifier") == "P-001"
+        assert val_of("proposal_identifier") == "P-001"
         assert val_of("experiment_id") == "P-001-1"
         assert val_of("experiment_description") == "Beamtime Title"
         assert val_of("scripts") == "import foo\nrun()"
