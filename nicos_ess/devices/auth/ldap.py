@@ -1,11 +1,13 @@
 import ldap3
 
-from nicos.core import GUEST, Override, Param, User, listof
+from nicos.core import GUEST, USER, Override, Param, User, listof
 from nicos.services.daemon.auth import AuthenticationError
 from nicos.services.daemon.auth.ldap import Authenticator as LDAPAuthenticator
+from nicos.utils.credentials.keystore import nicoskeystore
 
 SCIENCE_USERS_OU = "OU=Science Users,OU=ESS Users,DC=esss,DC=lu,DC=se"
 EMPLOYEES_OU = "OU=Employees,OU=ESS Users,DC=esss,DC=lu,DC=se"
+CONSULTANTS_OU = "OU=Consultants,OU=ESS Users,DC=esss,DC=lu,DC=se"
 
 
 class Authenticator(LDAPAuthenticator):
@@ -16,7 +18,7 @@ class Authenticator(LDAPAuthenticator):
             settable=False,
             userparam=False,
             mandatory=False,
-            default=[SCIENCE_USERS_OU, EMPLOYEES_OU],
+            default=[SCIENCE_USERS_OU, EMPLOYEES_OU, CONSULTANTS_OU],
         ),
     }
     parameter_overrides = {
@@ -25,6 +27,10 @@ class Authenticator(LDAPAuthenticator):
     }
 
     def authenticate(self, username, password):
+        if username.isdigit():
+            # It is from a card reader.
+            return self._connect_using_user_id(username)
+
         connection = self._connect_to_server(username, password)
 
         user_entry = None
@@ -91,3 +97,19 @@ class Authenticator(LDAPAuthenticator):
         if "department" not in user_entry.entry_attributes:
             return None
         return user_entry.department.value
+
+    def _connect_using_user_id(self, user_id):
+        conn = ldap3.Connection(
+            self.uri[0],
+            user=nicoskeystore.getCredential("ldap_user"),
+            password=nicoskeystore.getCredential("ldap_password"),
+            auto_bind=True,
+            read_only=True,
+        )
+        for ou in self.org_units:
+            conn.search(ou, f"(extensionAttribute7={user_id})", attributes=["*"])
+            if len(conn.entries) > 0:
+                return User(conn.entries[0].sAMAccountName.value, USER)
+        raise AuthenticationError(
+            "User could not be determined from card. Please enter credentials manually."
+        )

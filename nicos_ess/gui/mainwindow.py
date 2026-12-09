@@ -62,6 +62,7 @@ from nicos.utils import (
     parseConnectionString,
 )
 from nicos_ess.gui.dialogs.auth import ConnectionDialog
+from nicos_ess.gui.dialogs.auth_card import CardConnectionDialog
 from nicos_ess.gui.dialogs.settings import SettingsDialog
 from nicos_ess.gui.utils import get_icon
 
@@ -110,7 +111,15 @@ class MainWindow(DlgUtils, QMainWindow):
 
     default_facility_logo = ":/ess-logo-auth"
 
-    def __init__(self, log, gui_conf, viewonly, default_server, default_user):
+    def __init__(
+        self,
+        log,
+        gui_conf,
+        viewonly=False,
+        default_server=None,
+        default_user=None,
+        use_card_reader=False,
+    ):
         QMainWindow.__init__(self)
         DlgUtils.__init__(self, "NICOS")
         colors.init_palette(self.palette())
@@ -152,6 +161,9 @@ class MainWindow(DlgUtils, QMainWindow):
 
         # default user to suggest
         self.default_user = default_user
+
+        # whether to use a card reader
+        self.use_card_reader = use_card_reader
 
         # set up the initial connection data
         self.setConnData(
@@ -762,10 +774,21 @@ class MainWindow(DlgUtils, QMainWindow):
             return
 
         self.actionConnect.setChecked(False)  # gets set by connection event
-        ret = ConnectionDialog.getConnectionData(
-            self, self.connpresets, self.default_server, self.default_user
-        )
-        new_name, new_data, save, _, self.default_server, self.default_user = ret
+
+        ret = None
+
+        if self.use_card_reader:
+            # Try using a card-reader
+            ret = CardConnectionDialog.getConnectionData(
+                self, self.connpresets, self.default_server, self.default_user
+            )
+        if ret is None:
+            # Log in manually
+            ret = ConnectionDialog.getConnectionData(
+                self, self.connpresets, self.default_server, self.default_user
+            )
+
+        new_name, new_data, save, _ = ret
 
         if new_data is None:
             return
