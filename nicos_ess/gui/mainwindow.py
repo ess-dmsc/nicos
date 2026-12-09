@@ -776,11 +776,13 @@ class MainWindow(DlgUtils, QMainWindow):
         self.actionConnect.setChecked(False)  # gets set by connection event
 
         ret = None
+
         if self.use_card_reader:
             # Try using a card-reader
             ret = CardConnectionDialog.getConnectionData(
                 self, self.connpresets, self.default_server, self.default_user
             )
+
         if ret is None:
             # Log in manually
             ret = ConnectionDialog.getConnectionData(

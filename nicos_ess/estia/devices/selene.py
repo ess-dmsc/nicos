@@ -46,11 +46,9 @@ from nicos.core import (
     status,
     tupleof,
 )
-from nicos.core.device import Moveable
+from nicos.core.device import Moveable, Readable
 from nicos.devices.generic import BaseSequencer, LockedDevice
 from nicos.devices.generic.sequence import SeqDev, SeqMethod, SeqWait
-from nicos_ess.devices.epics.pva import EpicsStringReadable
-from nicos_ess.devices.epics.pva.motor import EpicsMotor
 from nicos_ess.estia.devices.multiline import MultilineChannel, MultilineController
 from nicos_ess.estia.devices.selene_calculations import SeleneCalculator
 
@@ -183,14 +181,14 @@ class SeleneRobot(Moveable):
     }
 
     attached_devices = {
-        "move_x": Attach("Device for rotation", EpicsMotor),
-        "move_z": Attach("Device for approache", EpicsMotor),
-        "adjust1": Attach("Device for rotation", EpicsMotor),
-        "approach1": Attach("Device for approache", EpicsMotor),
-        "hex_state1": Attach("Device reporting the hex status", EpicsStringReadable),
-        "adjust2": Attach("Device for rotation", EpicsMotor),
-        "approach2": Attach("Device for approache", EpicsMotor),
-        "hex_state2": Attach("Device reporting the hex status", EpicsStringReadable),
+        "move_x": Attach("Device for rotation", Moveable),
+        "move_z": Attach("Device for approache", Moveable),
+        "adjust1": Attach("Device for rotation", Moveable),
+        "approach1": Attach("Device for approache", Moveable),
+        "hex_state1": Attach("Device reporting the hex status", Readable),
+        "adjust2": Attach("Device for rotation", Moveable),
+        "approach2": Attach("Device for approache", Moveable),
+        "hex_state2": Attach("Device reporting the hex status", Readable),
     }
 
     parameter_overrides = {
@@ -274,6 +272,8 @@ class SeleneRobot(Moveable):
     def _get_driver(self, position):
         # Return which driver is best suited for a certain x-position of the cart
         self.doRead()
+        # This hack is using the position of the first screw to figure out which
+        # of the two selene guides we're operating
         if position[0] in [1, 2, 3] and self.positions[1][1][1] > 300:
             return 1
         if position[0] in [4, 5, 6] and self.positions[1][1][1] > 300:
@@ -1137,7 +1137,7 @@ class SeleneMetrology(SeleneCalculator, BaseSequencer):
 
         cpos = self._attached_m_cart()
         xpos = self._laser_pos_from_cart(cpos - self.cart_center)
-        if abs(xpos) < 300:
+        if abs(xpos) < 125:
             measure_channels = [
                 self._attached_ch_d_v1.channel,
                 self._attached_ch_d_v2.channel,
@@ -1224,9 +1224,22 @@ class SeleneMetrology(SeleneCalculator, BaseSequencer):
         interferometer channel lengths measured.
         """
         self.log.info("Performing calibration of interferometer lengths")
-        self._attached_m_cart.maw(self.cart_center)
+
+        # hack to figure out which selene guide we are in
+        sg1_channels = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12]
+        sg2_channels = [17, 18, 19, 20, 21, 22, 23, 24, 27, 28]
+        if self._attached_ch_d_v1.channel in sg2_channels:
+            self._attached_m_cart.maw(self.cart_center)
+        elif self._attached_ch_d_v1.channel in sg1_channels:
+            self._attached_m_cart.maw(self.cart_center + 100)
+        else:
+            raise AssertionError(
+                "channel does not belong to the expected channel numbers"
+            )
+
         self._attached_interferometer.measure()
-        self._attached_interferometer.wait()
+        # maybe reintroduce later
+        # self._attached_interferometer.wait()
 
         v, h1, h2 = self._nominal_path_lengths(0.0)
         for li, chi in [

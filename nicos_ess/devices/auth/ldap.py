@@ -5,6 +5,10 @@ from nicos.services.daemon.auth import AuthenticationError
 from nicos.services.daemon.auth.ldap import Authenticator as LDAPAuthenticator
 from nicos.utils.credentials.keystore import nicoskeystore
 
+SCIENCE_USERS_OU = "OU=Science Users,OU=ESS Users,DC=esss,DC=lu,DC=se"
+EMPLOYEES_OU = "OU=Employees,OU=ESS Users,DC=esss,DC=lu,DC=se"
+CONSULTANTS_OU = "OU=Consultants,OU=ESS Users,DC=esss,DC=lu,DC=se"
+
 
 class Authenticator(LDAPAuthenticator):
     parameters = {
@@ -14,11 +18,7 @@ class Authenticator(LDAPAuthenticator):
             settable=False,
             userparam=False,
             mandatory=False,
-            default=[
-                "OU=Science Users,OU=ESS Users,DC=esss,DC=lu,DC=se",
-                "OU=Employees,OU=ESS Users,DC=esss,DC=lu,DC=se",
-                "OU=Consultants,OU=ESS Users,DC=esss,DC=lu,DC=se",
-            ],
+            default=[SCIENCE_USERS_OU, EMPLOYEES_OU, CONSULTANTS_OU],
         ),
     }
     parameter_overrides = {
@@ -32,17 +32,19 @@ class Authenticator(LDAPAuthenticator):
             return self._connect_using_user_id(username)
 
         connection = self._connect_to_server(username, password)
-        group = None
+
+        user_entry = None
         for org_unit in self.org_units:
-            group = self._get_user_group(connection, org_unit, username)
-            if group is not None:
+            user_entry = self._find_user(connection, org_unit, username)
+            if user_entry is not None:
                 break
 
-        if group is None:
+        if user_entry is None:
             raise AuthenticationError("Could not authenticate account")
 
+        department = self._get_department(user_entry)
         user_level = self._check_explicit_rights(username, GUEST)
-        user_level = self._check_group_rights(group, user_level)
+        user_level = self._check_group_rights(department, user_level)
 
         return User(username, user_level)
 
@@ -53,7 +55,8 @@ class Authenticator(LDAPAuthenticator):
 
     def _check_explicit_rights(self, username, user_level):
         if username in self.userroles:
-            user_level = self._access_levels[self.userroles[username]]
+            explicit_level = self._access_levels[self.userroles[username]]
+            user_level = max(user_level, explicit_level)
         return user_level
 
     def _connect_to_server(self, username, password):
@@ -73,26 +76,27 @@ class Authenticator(LDAPAuthenticator):
             raise AuthenticationError(f"LDAP connection failed ({error})")
         return connection
 
-    def _get_user_group(self, connection, org_unit, username):
+    def _find_user(self, connection, org_unit, username):
+        """Return the user's LDAP entry if exactly one is found in the org
+        unit, otherwise None. The entry's department may be empty."""
         try:
-            if (
-                not connection.search(
-                    org_unit,
-                    f"(sAMAccountName={username})",
-                    attributes=["department"],
-                )
-                or len(connection.entries) == 0
-            ):
-                return None
-            if len(connection.entries) == 1:
-                group = connection.entries[0].department.value
-                return group
+            found = connection.search(
+                org_unit,
+                f"(sAMAccountName={username})",
+                attributes=["department"],
+            )
+        except ldap3.core.exceptions.LDAPException:
+            return None
 
+        if not found or len(connection.entries) != 1:
             return None
-        except AuthenticationError:
+        return connection.entries[0]
+
+    def _get_department(self, user_entry):
+        """Return the user's department, or None when it is not set."""
+        if "department" not in user_entry.entry_attributes:
             return None
-        except Exception:
-            return None
+        return user_entry.department.value
 
     def _connect_using_user_id(self, user_id):
         conn = ldap3.Connection(

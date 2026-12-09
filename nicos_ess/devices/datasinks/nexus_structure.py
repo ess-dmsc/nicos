@@ -483,15 +483,15 @@ class NexusStructureJsonFile(NexusStructureProvider):
     def _get_sample_name_from_sample_changer(self, samples, metainfo):
         current_position = metainfo.get(("sample_changer", "value"))[0]
         for sample in samples[0].values():
-            if sample["position"] == current_position:
-                return sample.get("samplename", None)
+            if sample.get("position") == current_position:
+                return sample.get("samplename")
         else:
             return None
 
     def _get_sample_info(self, samples, sample_name):
         sample_info = None
         for sample in samples[0].values():
-            if sample.get("samplename", None) == sample_name:
+            if sample.get("samplename") == sample_name:
                 sample_info = sample.copy()
                 # translate keys between NICOS's 'samplename' and 'name' in NeXuS
                 sample_info["name"] = sample_info.pop("samplename")
