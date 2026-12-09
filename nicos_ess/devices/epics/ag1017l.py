@@ -83,6 +83,8 @@ class AG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
     A move completes when the IOC's next poll of ``Status-Mon`` shows the new
     state, a second or two. A command the device refuses (no control) fails
     the move. Pulse and ramp mode switch RF off by themselves when done.
+    ``stop(rf)``, and so the Stop button and an emergency stop, always switch
+    RF off, taking control even without ``auto_control``.
 
     The output is set with parameters; like a move, writing one takes control
     first with ``auto_control``. In Normal mode the forward power is the AGC
@@ -502,7 +504,14 @@ class AG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
         self._send("enable" if target else "disable", 1)
 
     def doStop(self):
-        pass  # switching is a single command, nothing to stop
+        """Switch RF off, whatever the state: also an emergency stop.
+
+        Control is taken even without ``auto_control``: stopping must not
+        depend on it.
+        """
+        self._take_control()
+        self._epics.put_channel_value("disable", 1)
+        self._setROParam("target", self._inverse_mapping[0])
 
     @usermethod
     def request_control(self):

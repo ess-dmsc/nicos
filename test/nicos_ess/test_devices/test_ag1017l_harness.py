@@ -143,6 +143,33 @@ def test_without_auto_control_a_move_needs_control(device_harness, backend, pair
     assert backend.put_calls[-1][0] == f"{ROOT}EnableRF-Cmd"
 
 
+def test_stop_switches_rf_off(device_harness, backend, pair):
+    daemon, _poller = pair
+    run(device_harness, daemon.start, "on")
+    backend.poll_status(1)
+    backend.put_calls.clear()
+
+    run(device_harness, daemon.stop)
+
+    assert [name for name, _v, _w in backend.put_calls] == [f"{ROOT}DisableRF-Cmd"]
+    assert run(device_harness, lambda: daemon.target) == "off"
+    backend.poll_status(0)
+    assert run(device_harness, daemon.isCompleted) is True
+    assert run(device_harness, daemon.status, 0)[0] == status.OK
+
+
+def test_stop_takes_control_even_without_auto_control(device_harness, backend, pair):
+    daemon, _poller = pair
+    run(device_harness, lambda: setattr(daemon, "auto_control", False))
+
+    run(device_harness, daemon.stop)
+
+    assert [name for name, _v, _w in backend.put_calls] == [
+        f"{ROOT}RequestControl-Cmd",
+        f"{ROOT}DisableRF-Cmd",
+    ]
+
+
 def test_refused_command_is_an_error(device_harness, backend, pair):
     daemon, _poller = pair
     backend.emit_update(f"{ROOT}HasControl", value="Acquired")
