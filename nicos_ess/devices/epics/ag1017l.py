@@ -489,10 +489,17 @@ class AG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
         self._epics.put_channel_value(channel, value)
 
     def _send_pair(self, name, value, partner, command):
-        """Write one of two setpoints the IOC sends to the device together.
+        """Set one value of a pair the device only takes together.
 
-        The partner's setpoint record is written with its current readback, so
-        the device keeps its value even if the record lost it (IOC restart).
+        Writing ``command`` sends both setpoint records in one message, e.g.
+        ``SetRampPower-Cmd`` in the IOC's protocol file::
+
+            out "C\\x00RP%(\\$1RampStartPower-SP).2r%(\\$1RampDwellPower-SP).2r..."
+
+        After an IOC restart the partner's record holds 0, so it is first
+        written with its readback (the device's value). Setting the start
+        power to 20 W with the device at 10 / 200 W writes
+        ``RampDwellPower-SP=200``, ``RampStartPower-SP=20``, then the command.
         """
         self._ensure_control()
         partner_value = self._epics.get_channel_value(partner)
