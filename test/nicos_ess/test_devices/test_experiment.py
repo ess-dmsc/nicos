@@ -80,16 +80,12 @@ class TestEssExperiment:
         assert experiment.get_samples() == [
             {
                 "samplename": "cathode coin cell (Charged)",
-                "temperature": "0",
-                "electric_field": "0",
-                "magnetic_field": "0",
+                "metadata": {},
                 "sampledescription": "",
             },
             {
                 "samplename": "cathode coin cell (Discharged)",
-                "temperature": "0",
-                "electric_field": "0",
-                "magnetic_field": "0",
+                "metadata": {},
                 "sampledescription": "",
             },
         ]

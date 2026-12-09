@@ -51,11 +51,9 @@ class SampleDialog(QDialog):
         self.samples_combo.setCurrentIndex(self.samples_combo.findData(sample_number))
 
         self.metadata_model.removeRows(0, self.metadata_model.rowCount())
-        for key, value in sample.items():
-            if key != "samplename":
-                self.metadata_model.appendRow(
-                    [QStandardItem(str(key)), QStandardItem(str(value))]
-                )
+        metadata = sample["metadata"] if sample else {}  # nothing selected
+        for key, value in metadata.items():
+            self.metadata_model.appendRow([QStandardItem(key), QStandardItem(value)])
 
         table = self.metadata_table
         empty = self.metadata_model.rowCount() == 0

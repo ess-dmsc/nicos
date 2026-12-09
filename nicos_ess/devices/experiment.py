@@ -238,14 +238,7 @@ class EssExperiment(Experiment):
     def _extract_samples(self, query_result):
         samples = []
         for sample in query_result.samples:
-            samples.append(
-                {
-                    "samplename": sample.name,
-                    "temperature": "0",
-                    "electric_field": "0",
-                    "magnetic_field": "0",
-                }
-            )
+            samples.append({"samplename": sample.name, "metadata": {}})
         return samples
 
     def _extract_users(self, proposal):

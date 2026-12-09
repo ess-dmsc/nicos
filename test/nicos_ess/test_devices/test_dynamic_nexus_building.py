@@ -49,8 +49,13 @@ def _minimal_metainfo(counter: int = 1) -> dict:
             "experiment",
         ),
         ("Sample", "samples"): (
-            {0: {"samplename": "SampleA", "description": "A test sample"}},
-            "{0: {'samplename': 'SampleA', 'description': 'A test sample'}}",
+            {
+                0: {
+                    "samplename": "SampleA",
+                    "metadata": {"description": "A test sample"},
+                }
+            },
+            "{0: {'samplename': 'SampleA', 'metadata': {'description': 'A test sample'}}}",
             "",
             "sample",
         ),
@@ -302,7 +307,7 @@ class TestDynamicNexusBuilding(TestCase):
         ]
         metainfo = _minimal_metainfo()
         metainfo[("Sample", "samples")] = (
-            {0: {"samplename": "SampleA", "temperature": "0"}},
+            {0: {"samplename": "SampleA", "temperature": "0", "metadata": {}}},
             "",
             "",
             "sample",
@@ -464,7 +469,9 @@ class TestDynamicNexusBuilding(TestCase):
         assert sample_name_ds is not None
         assert sample_name_ds["config"]["values"] == "SampleA"
 
-        sample_desc_ds = get_by_named_path(doc, path_map, "/entry/sample/description")
+        sample_desc_ds = get_by_named_path(
+            doc, path_map, "/entry/sample/metadata/description"
+        )
         assert sample_desc_ds is not None
         assert sample_desc_ds["config"]["values"] == "A test sample"
 
@@ -517,14 +524,14 @@ class TestDynamicNexusBuilding(TestCase):
             "test/nicos_ess/json_test/test_structure_loki.json"
         )
         samples = {
-            0: {"samplename": "SampleA", "position": "T1"},
-            1: {"samplename": "SampleB", "position": "T2"},
-            2: {"samplename": "SampleC", "position": "T3"},
-            3: {"samplename": "SampleD", "position": "T4"},
-            4: {"samplename": "SampleE", "position": "T5"},
-            5: {"samplename": "SampleF", "position": "T6"},
-            6: {"samplename": "SampleG", "position": "T7"},
-            7: {"samplename": "SampleH", "position": "T8"},
+            0: {"samplename": "SampleA", "position": "T1", "metadata": {}},
+            1: {"samplename": "SampleB", "position": "T2", "metadata": {}},
+            2: {"samplename": "SampleC", "position": "T3", "metadata": {}},
+            3: {"samplename": "SampleD", "position": "T4", "metadata": {}},
+            4: {"samplename": "SampleE", "position": "T5", "metadata": {}},
+            5: {"samplename": "SampleF", "position": "T6", "metadata": {}},
+            6: {"samplename": "SampleG", "position": "T7", "metadata": {}},
+            7: {"samplename": "SampleH", "position": "T8", "metadata": {}},
         }
         samplename = ""
         counter = 5

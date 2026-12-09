@@ -369,18 +369,32 @@ class NexusStructureJsonFile(NexusStructureProvider):
             temp.append(result)
         return temp
 
-    def _generate_samples_group_list(self, entities, skip_keys=None):
-        children = []
-        if entities:
-            for n, v in entities.items():
-                if skip_keys and n in skip_keys:
-                    continue
-                children.append(
-                    {
-                        "module": "dataset",
-                        "config": {"name": n, "values": v, "dtype": "string"},
-                    }
-                )
+    def _generate_samples_group_list(self, entities):
+        return [
+            {"module": "dataset", "config": {"name": n, "values": v, "dtype": "string"}}
+            for n, v in entities.items()
+        ]
+
+    def _generate_sample_children(self, sample_info):
+        if not sample_info:
+            return []
+        fields = dict(sample_info)
+        fields["name"] = fields.pop("samplename")
+
+        # LoKI's sample changer slot and sampledescription not written
+        fields.pop("position", None)
+        fields.pop("sampledescription", None)
+
+        # new NXCollection for the metadata
+        metadata = fields.pop("metadata")
+        children = self._generate_samples_group_list(fields)
+        children.append(
+            generate_group_json(
+                "metadata",
+                "NXcollection",
+                self._generate_samples_group_list(metadata),
+            )
+        )
         return children
 
     def _generate_samples_link_list(self, entities):
@@ -411,9 +425,7 @@ class NexusStructureJsonFile(NexusStructureProvider):
             self.log.error("Error! Did you forget to set a sample?")
 
         sample_info = self._get_sample_info(all_samples, sample_name)
-        samples_list = self._generate_samples_group_list(
-            sample_info, skip_keys=["number_of"]
-        )
+        samples_list = self._generate_sample_children(sample_info)
 
         nxinstrument_structure = None
         try:
@@ -423,15 +435,10 @@ class NexusStructureJsonFile(NexusStructureProvider):
         except KeyError:
             nxinstrument_structure = self._find_nxinstrument(structure)
 
-        link_info = {
-            "temperature": metainfo.get(("Sample", "temperature")),
-            "electric_field": metainfo.get(("Sample", "electric_field")),
-            "magnetic_field": metainfo.get(("Sample", "magnetic_field")),
-        }
-        for field_name, field_metainfo in link_info.items():
-            if not field_metainfo:
+        for field_name in ("temperature", "electric_field", "magnetic_field"):
+            if not sample_info or not sample_info.get(field_name):
                 continue
-            value = field_metainfo[0]
+            value = sample_info[field_name]
             dev_path = self._find_device_path(nxinstrument_structure, value)
 
             if not dev_path:
@@ -447,6 +454,7 @@ class NexusStructureJsonFile(NexusStructureProvider):
                 else {field_name: value}
             )
 
+            samples_list = [n for n in samples_list if _node_name(n) != field_name]
             samples_list.extend(self._generate_samples_link_list(field_dict))
 
         if not samples_list:
@@ -489,16 +497,10 @@ class NexusStructureJsonFile(NexusStructureProvider):
             return None
 
     def _get_sample_info(self, samples, sample_name):
-        sample_info = None
         for sample in samples[0].values():
-            if sample.get("samplename", None) == sample_name:
-                sample_info = sample.copy()
-                # translate keys between NICOS's 'samplename' and 'name' in NeXuS
-                sample_info["name"] = sample_info.pop("samplename")
-                break
-        if sample_info and "position" in sample_info:
-            del sample_info["position"]
-        return sample_info
+            if sample.get("samplename") == sample_name:
+                return sample
+        return None
 
     def _get_instrument_name(self, structure):
         mapping = build_named_index_map(structure)

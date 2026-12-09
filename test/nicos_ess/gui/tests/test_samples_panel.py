@@ -9,8 +9,8 @@ from test.nicos_ess.gui.helpers import (
 
 PANEL = "nicos_ess.gui.panels.samples.SamplePanel"
 SAMPLES = [
-    {"samplename": "name1", "property1": "value1"},
-    {"samplename": "name2"},
+    {"samplename": "name1", "metadata": {"property1": "value1"}},
+    {"samplename": "name2", "metadata": {}},
 ]
 
 
@@ -42,8 +42,8 @@ def test_apply_sends_edited_samples_to_daemon(panel, fake_daemon, qtbot):
         (
             "Exp.sample.set_samples",
             {
-                0: {"samplename": "name1", "property1": "value2"},
-                1: {"samplename": "name2"},
+                0: {"samplename": "name1", "metadata": {"property1": "value2"}},
+                1: {"samplename": "name2", "metadata": {}},
             },
         )
     ]
@@ -79,3 +79,9 @@ def test_apply_and_discard_only_shown_when_there_are_changes(panel):
 
     assert not panel.btn_apply_changes.isHidden()
     assert not panel.btn_discard_changes.isHidden()
+
+
+def test_new_sample_has_empty_metadata(panel):
+    panel.btn_new.click()
+
+    assert panel.pending_samples[-1] == {"samplename": "untitled", "metadata": {}}

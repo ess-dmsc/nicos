@@ -97,14 +97,11 @@ class SamplePanel(PanelBase):
         self._on_sample_selected()
         self.list.setCurrentRow(selected_row)
 
-    def _populate_table(self, data):
-        data = deepcopy(data)
-
-        sample = data.pop("samplename")
-        self.txt_sample_name.setText(str(sample))
-        for i, (key, value) in enumerate(data.items()):
-            self.table.setItem(i, 0, QTableWidgetItem(str(key)))
-            self.table.setItem(i, 1, QTableWidgetItem(str(value)))
+    def _populate_table(self, sample):
+        self.txt_sample_name.setText(sample["samplename"])
+        for i, (key, value) in enumerate(sample["metadata"].items()):
+            self.table.setItem(i, 0, QTableWidgetItem(key))
+            self.table.setItem(i, 1, QTableWidgetItem(value))
 
     def _on_sample_selected(self):
         self.ignore_table_changes = True
@@ -133,8 +130,8 @@ class SamplePanel(PanelBase):
         if self.ignore_table_changes:
             return
         index = self.list.currentItem().data(Qt.ItemDataRole.UserRole)
-        name = self.pending_samples[index]["samplename"]
-        self.pending_samples[index] = {"samplename": name, **self._get_table_data()}
+        sample = self.pending_samples[index]
+        sample["metadata"] = self._get_table_data()
         self._update_reminder_label()
 
     def _add_sample(self, sample):
@@ -146,7 +143,8 @@ class SamplePanel(PanelBase):
         self.txt_sample_name.setFocus()  # set focus on editing field to encourage renaming
 
     def _new_sample_btn_clicked(self):
-        self._add_sample({"samplename": self.increment_sample_name("untitled")})
+        name = self.increment_sample_name("untitled")
+        self._add_sample({"samplename": name, "metadata": {}})
 
     def _duplicate_sample_btn_clicked(self):
         index = self.list.currentItem().data(Qt.ItemDataRole.UserRole)
@@ -187,7 +185,7 @@ class SamplePanel(PanelBase):
         return len(names) != len(set(names))
 
     def _get_table_data(self):
-        table_data = {}
+        metadata = {}
         for row in range(self.table.rowCount()):
             if self.table.item(row, 0) is None:
                 continue
@@ -195,8 +193,8 @@ class SamplePanel(PanelBase):
             val_item = self.table.item(row, 1)
             val = val_item.text().strip() if val_item else ""
             if key:
-                table_data[key] = val
-        return table_data
+                metadata[key] = val
+        return metadata
 
     def _discard_changes_btn_clicked(self):
         self.pending_samples = deepcopy(self.applied_samples)
