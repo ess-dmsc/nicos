@@ -9,7 +9,7 @@ pv_root = "TNC-RFPS:RFS-AG-001:"
 
 devices = dict(
     spin_flipper_rf=device(
-        "nicos_ess.devices.epics.ag1017l.AG1017L",
+        "nicos_ess.devices.epics.ag1017l.RfGeneratorAG1017L",
         description="Spin flipper RF output (AG1017L)",
         pv_root=pv_root,
         auto_control=True,

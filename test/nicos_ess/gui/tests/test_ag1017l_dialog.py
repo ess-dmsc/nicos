@@ -6,7 +6,7 @@ import pytest
 
 from nicos.core.params import oneof
 from nicos.guisupport.qt import QPushButton
-from nicos_ess.devices.epics.ag1017l import AG1017L
+from nicos_ess.devices.epics.ag1017l import RfGeneratorAG1017L
 from nicos_ess.gui.panels.devices import ControlDialog
 from test.nicos_ess.gui.doubles import DeviceSpec
 from test.nicos_ess.gui.helpers import (
@@ -63,13 +63,15 @@ def dialog(gui_window_factory, fake_daemon, qtbot):
                 "description": "AG1017L RF generator",
                 **DEVICE_PARAMS,
             },
-            param_info={pn: p.serialize() for pn, p in AG1017L.parameters.items()},
+            param_info={
+                pn: p.serialize() for pn, p in RfGeneratorAG1017L.parameters.items()
+            },
         ),
         setup="spin_flipper",
         loaded=True,
     )
     fake_daemon.evals["session.getDevice('ag1017l').classes"] = [
-        "nicos_ess.devices.epics.ag1017l.AG1017L",
+        "nicos_ess.devices.epics.ag1017l.RfGeneratorAG1017L",
         "nicos.devices.abstract.MappedMoveable",
         "nicos.core.device.Moveable",
     ]

@@ -85,7 +85,7 @@ def _write_channel(pv_suffix):
     )
 
 
-class AG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
+class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
     """T&C AG1017L RF generator/amplifier; its value is the RF output (on/off).
 
     The IOC has no single on/off PV: RF is switched with ``EnableRF-Cmd`` and

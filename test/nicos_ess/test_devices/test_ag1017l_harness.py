@@ -88,7 +88,7 @@ def backend(monkeypatch):
 def pair(device_harness, backend):
     del backend
     return device_harness.create_pair(
-        ag1017l.AG1017L,
+        ag1017l.RfGeneratorAG1017L,
         name="rf",
         shared={"pv_root": ROOT, "monitor": True, "pva": True, "epicstimeout": 0.2},
     )
