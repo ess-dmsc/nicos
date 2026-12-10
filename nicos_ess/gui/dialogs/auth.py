@@ -31,7 +31,7 @@ class ConnectionDialog(QDialog):
         )
         new_data.viewonly = self.viewonly.isChecked()
         new_data.expertmode = self.expertmode.isChecked()
-        return None, new_data, None, "", new_addr, self.userName.text().strip()
+        return None, new_data, None, ""
 
     def __init__(self, parent, connpresets, default_server, default_user):
         QDialog.__init__(self, parent)

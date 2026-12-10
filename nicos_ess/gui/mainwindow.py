@@ -782,6 +782,7 @@ class MainWindow(DlgUtils, QMainWindow):
             ret = CardConnectionDialog.getConnectionData(
                 self, self.connpresets, self.default_server, self.default_user
             )
+
         if ret is None:
             # Log in manually
             ret = ConnectionDialog.getConnectionData(
