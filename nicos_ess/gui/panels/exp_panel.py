@@ -29,7 +29,6 @@ class ProposalSettings:
         title="",
         users=None,
         local_contacts=None,
-        abort_on_error=True,
         notifications=None,
         samples=None,
     ):
@@ -39,7 +38,6 @@ class ProposalSettings:
         self.local_contacts = local_contacts if local_contacts else [{}]
         self.samples = samples if samples else []
         self.notifications = notifications if notifications else []
-        self.abort_on_error = abort_on_error
 
     def __eq__(self, other):
         return (
@@ -48,7 +46,6 @@ class ProposalSettings:
             and self.users == other.users
             and self.local_contacts == other.local_contacts
             and self.notifications == other.notifications
-            and self.abort_on_error == other.abort_on_error
             and self.samples == other.samples
         )
 
@@ -125,8 +122,7 @@ class ExpPanel(PanelBase):
             "session.experiment.proposal, "
             "session.experiment.title, "
             "session.experiment.users, "
-            "session.experiment.localcontact, "
-            "session.experiment.errorbehavior",
+            "session.experiment.localcontact",
             None,
         )
         notif_emails = self.client.eval(
@@ -143,7 +139,6 @@ class ExpPanel(PanelBase):
                 decodeAny(values[1]),
                 users,
                 contacts,
-                values[4] == "abort",
                 notif_emails,
                 samples,
             )
@@ -153,7 +148,6 @@ class ExpPanel(PanelBase):
     def _update_panel(self):
         self.proposalNum.setText(self.old_settings.proposal_id)
         self.propTitle.setText(self.old_settings.title)
-        self.errorAbortBox.setChecked(self.old_settings.abort_on_error)
         self._update_users_model(self.old_settings.users)
         self._update_contacts_model(self.old_settings.local_contacts)
 
@@ -200,7 +194,6 @@ class ExpPanel(PanelBase):
             control.setEnabled(not viewonly)
         for table in self._tables:
             self.set_table_read_only(table, viewonly)
-        self.errorAbortBox.setEnabled(not viewonly)
         self.queryDBButton.setEnabled(not viewonly)
         self.addUserButton.setEnabled(not viewonly)
         self.queryDBButton.setEnabled(not viewonly)
@@ -220,7 +213,6 @@ class ExpPanel(PanelBase):
             self._set_experiment()
             self._set_samples()
             self._set_notification_receivers()
-            self._set_abort_on_error()
             self._update_proposal_info()
         except Exception as error:
             self.showError(str(error))
@@ -262,11 +254,6 @@ class ExpPanel(PanelBase):
                 sample["samplename"] = f"sample {index + 1}"
             samples[index] = sample
         self.client.run(f"Exp.sample.set_samples({dict(samples)})")
-
-    def _set_abort_on_error(self):
-        abort_on_error = self.new_settings.abort_on_error
-        if abort_on_error != self.old_settings.abort_on_error:
-            self.client.run(f"SetErrorAbort({abort_on_error})")
 
     def _set_notification_receivers(self):
         notifications = self.new_settings.notifications
@@ -363,11 +350,6 @@ class ExpPanel(PanelBase):
     @pyqtSlot(str)
     def on_propTitle_textChanged(self, value):
         self.new_settings.title = value.strip()
-        self._check_for_changes()
-
-    @pyqtSlot()
-    def on_errorAbortBox_clicked(self):
-        self.new_settings.abort_on_error = self.errorAbortBox.isChecked()
         self._check_for_changes()
 
     def _normalise_contacts(self, contacts):

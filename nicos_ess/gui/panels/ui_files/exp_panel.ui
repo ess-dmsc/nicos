@@ -46,13 +46,6 @@
           </property>
          </widget>
         </item>
-        <item row="17" column="1">
-         <widget class="QCheckBox" name="errorAbortBox">
-          <property name="text">
-           <string>Do not continue scripts after fatal errors</string>
-          </property>
-         </widget>
-        </item>
         <item row="4" column="0">
          <widget class="QLabel" name="label_6">
           <property name="text">
@@ -287,7 +280,6 @@
  <tabstops>
   <tabstop>proposalNum</tabstop>
   <tabstop>propTitle</tabstop>
-  <tabstop>errorAbortBox</tabstop>
  </tabstops>
  <resources/>
  <connections/>
