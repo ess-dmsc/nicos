@@ -1,9 +1,13 @@
 """T&C Power Conversion AG1017L RF generator/amplifier (ESS ``rfps_tnc`` IOC)."""
 
+import functools
 import time
 from dataclasses import replace
 
+from nicos import session
 from nicos.core import (
+    ADMIN,
+    AccessError,
     Moveable,
     MoveError,
     Override,
@@ -25,6 +29,23 @@ from nicos_ess.devices.epics.pva.epics_common import (
     setpoint_channel,
     worst_status,
 )
+
+
+def admin_only(func):
+    """Only an ADMIN may call ``func``: a USER may only switch RF on and off."""
+
+    @functools.wraps(func)
+    def wrapper(self, *args):
+        try:
+            session.checkAccess({"level": ADMIN})
+        except AccessError as err:
+            name = func.__name__
+            what = f"set {name[7:].lower()}" if name.startswith("doWrite") else name
+            raise AccessError(self, f"cannot {what}: {err}") from None
+        return func(self, *args)
+
+    return wrapper
+
 
 ACQUIRED = "Acquired"
 READ_ONLY = "Read only"
@@ -521,11 +542,13 @@ class AG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
         self._setROParam("target", self._inverse_mapping[0])
 
     @usermethod
+    @admin_only
     def request_control(self):
         """Take remote control of the generator."""
         self._take_control()
 
     @usermethod
+    @admin_only
     def release_control(self):
         """Give remote control back (the front panel takes over)."""
         self._epics.put_channel_value("release_control", 1)
@@ -533,11 +556,16 @@ class AG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
     def doReadHas_Control(self):
         return self._epics.get_channel_value("has_control", as_string=True)
 
+    @admin_only
     def doWriteHas_Control(self, value):
         if value == ACQUIRED:
             self.request_control()
         else:
             self.release_control()
+
+    @admin_only
+    def doWriteAuto_Control(self, value):
+        pass
 
     def doReadStatus_Word(self):
         return int(self._epics.get_channel_value("status_word"))
@@ -560,12 +588,14 @@ class AG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
     def doReadFrequency(self):
         return int(self._epics.get_channel_value("frequency"))
 
+    @admin_only
     def doWriteFrequency(self, value):
         self._send("frequency_sp", int(value))
 
     def doReadOp_Mode(self):
         return self._epics.get_channel_value("op_mode", as_string=True)
 
+    @admin_only
     def doWriteOp_Mode(self, value):
         # the mbbo's choices start with an empty state at index 0
         self._send("op_mode_sp", OP_MODES.index(value) + 1)
@@ -573,18 +603,21 @@ class AG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
     def doReadGain_Mode(self):
         return gain_mode(self._epics.get_channel_value("status_word"))
 
+    @admin_only
     def doWriteGain_Mode(self, value):
         self._send("gain_mode_sp", GAIN_MODES.index(value) + 1)
 
     def doReadAgc_Level(self):
         return self._epics.get_channel_value("agc_level")
 
+    @admin_only
     def doWriteAgc_Level(self, value):
         self._send("agc_level_sp", value)
 
     def doReadMgc_Level(self):
         return self._epics.get_channel_value("mgc_level")
 
+    @admin_only
     def doWriteMgc_Level(self, value):
         self._send("mgc_level_sp", value)
 
@@ -593,24 +626,28 @@ class AG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
     def doReadSweep_Start_Freq(self):
         return int(self._epics.get_channel_value("sweep_start_freq"))
 
+    @admin_only
     def doWriteSweep_Start_Freq(self, value):
         self._send("sweep_start_freq_sp", int(value))
 
     def doReadSweep_End_Freq(self):
         return int(self._epics.get_channel_value("sweep_end_freq"))
 
+    @admin_only
     def doWriteSweep_End_Freq(self, value):
         self._send("sweep_end_freq_sp", int(value))
 
     def doReadSweep_Time(self):
         return self._epics.get_channel_value("sweep_time")
 
+    @admin_only
     def doWriteSweep_Time(self, value):
         self._send("sweep_time_sp", value)
 
     def doReadSweep_Mode(self):
         return self._epics.get_channel_value("sweep_mode", as_string=True)
 
+    @admin_only
     def doWriteSweep_Mode(self, value):
         # the mbbo's choices start with an empty state at index 0
         self._send("sweep_mode_sp", SWEEP_MODES.index(value) + 1)
@@ -620,24 +657,28 @@ class AG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
     def doReadRamp_Start_Power(self):
         return self._epics.get_channel_value("ramp_start_power")
 
+    @admin_only
     def doWriteRamp_Start_Power(self, value):
         self._send_pair("ramp_start_power", value, "ramp_dwell_power", "set_ramp_power")
 
     def doReadRamp_Dwell_Power(self):
         return self._epics.get_channel_value("ramp_dwell_power")
 
+    @admin_only
     def doWriteRamp_Dwell_Power(self, value):
         self._send_pair("ramp_dwell_power", value, "ramp_start_power", "set_ramp_power")
 
     def doReadRamp_Rate(self):
         return self._epics.get_channel_value("ramp_rate")
 
+    @admin_only
     def doWriteRamp_Rate(self, value):
         self._send("ramp_rate_sp", value)
 
     def doReadRamp_Time(self):
         return self._epics.get_channel_value("ramp_time")
 
+    @admin_only
     def doWriteRamp_Time(self, value):
         self._send("ramp_time_sp", value)
 
@@ -646,29 +687,34 @@ class AG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
     def doReadPulse_Power1(self):
         return self._epics.get_channel_value("pulse_power1")
 
+    @admin_only
     def doWritePulse_Power1(self, value):
         self._send_pair("pulse_power1", value, "pulse_power2", "set_pulse_power")
 
     def doReadPulse_Power2(self):
         return self._epics.get_channel_value("pulse_power2")
 
+    @admin_only
     def doWritePulse_Power2(self, value):
         self._send_pair("pulse_power2", value, "pulse_power1", "set_pulse_power")
 
     def doReadPulse_Time1(self):
         return int(self._epics.get_channel_value("pulse_time1"))
 
+    @admin_only
     def doWritePulse_Time1(self, value):
         self._send_pair("pulse_time1", int(value), "pulse_time2", "set_pulse_time")
 
     def doReadPulse_Time2(self):
         return int(self._epics.get_channel_value("pulse_time2"))
 
+    @admin_only
     def doWritePulse_Time2(self, value):
         self._send_pair("pulse_time2", int(value), "pulse_time1", "set_pulse_time")
 
     def doReadPulse_Count(self):
         return int(self._epics.get_channel_value("pulse_count"))
 
+    @admin_only
     def doWritePulse_Count(self, value):
         self._send("pulse_count_sp", int(value))

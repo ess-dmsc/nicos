@@ -3,6 +3,8 @@
 import pytest
 
 from nicos.core import (
+    ADMIN,
+    AccessError,
     CommunicationError,
     ConfigurationError,
     InvalidValueError,
@@ -11,6 +13,7 @@ from nicos.core import (
 )
 from nicos_ess.devices.epics import ag1017l
 from nicos_ess.devices.epics.pva import epics_common
+from test.nicos_ess.device_harness import UnitTestSession
 from test.nicos_ess.test_devices.doubles import FakeEpicsBackend
 
 ROOT = "SIM:RF:"
@@ -350,3 +353,56 @@ def test_mode_setpoints_take_control_first(device_harness, backend, pair):
         f"{ROOT}PulsePower1-SP",
         f"{ROOT}SetPulsePower-Cmd",
     ]
+
+
+@pytest.fixture
+def as_user(monkeypatch):
+    """The script runs as a USER: ADMIN access is refused."""
+
+    def check_access(_session, required):
+        if required.get("level") == ADMIN:
+            raise AccessError("user access is not sufficient, admin access is required")
+
+    monkeypatch.setattr(UnitTestSession, "checkAccess", check_access)
+
+
+def test_a_user_can_switch_rf_and_stop(device_harness, backend, pair, as_user):
+    daemon, _poller = pair
+    run(device_harness, daemon.start, "on")
+    run(device_harness, daemon.stop)
+    assert [name for name, _v, _w in backend.put_calls] == [
+        f"{ROOT}RequestControl-Cmd",
+        f"{ROOT}EnableRF-Cmd",
+        f"{ROOT}DisableRF-Cmd",
+    ]
+
+
+@pytest.mark.parametrize(
+    "param, value",
+    [
+        ("frequency", 1_000_000),
+        ("op_mode", "Pulse"),
+        ("agc_level", 100.0),
+        ("ramp_start_power", 20.0),
+        ("pulse_time1", 5),
+        ("has_control", "Acquired"),
+        ("auto_control", False),
+    ],
+)
+def test_a_user_cannot_change_settings(
+    device_harness, backend, pair, as_user, param, value
+):
+    daemon, _poller = pair
+    with pytest.raises(AccessError, match=f"cannot set {param}: .*admin"):
+        run(device_harness, setattr, daemon, param, value)
+    assert backend.put_calls == []
+
+
+@pytest.mark.parametrize("method", ["request_control", "release_control"])
+def test_a_user_cannot_take_or_release_control(
+    device_harness, backend, pair, as_user, method
+):
+    daemon, _poller = pair
+    with pytest.raises(AccessError, match=f"cannot {method}"):
+        run(device_harness, getattr(daemon, method))
+    assert backend.put_calls == []
