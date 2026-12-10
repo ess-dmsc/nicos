@@ -344,6 +344,46 @@ def test_paired_setpoints_are_sent_together(device_harness, backend, pair):
     ]
 
 
+@pytest.mark.parametrize(
+    "param, value, puts",
+    [
+        ("sweep_end_freq", 200_000, [("SweepEndFreq-SP", 200_000)]),
+        (
+            "ramp_start_power",
+            20,
+            [
+                ("RampDwellPower-SP", 100.0),
+                ("RampStartPower-SP", 20),
+                ("SetRampPower-Cmd", 1),
+            ],
+        ),
+        (
+            "pulse_power2",
+            10,
+            [
+                ("PulsePower1-SP", 50.0),
+                ("PulsePower2-SP", 10),
+                ("SetPulsePower-Cmd", 1),
+            ],
+        ),
+        (
+            "pulse_time2",
+            50,
+            [
+                ("PulseTime1-SP", 200.0),
+                ("PulseTime2-SP", 50),
+                ("SetPulseTime-Cmd", 1),
+            ],
+        ),
+    ],
+)
+def test_other_setpoints(device_harness, backend, pair, param, value, puts):
+    daemon, _poller = pair
+    backend.emit_update(f"{ROOT}HasControl", value="Acquired")
+    run(device_harness, setattr, daemon, param, value)
+    assert backend.put_calls == [(ROOT + name, v, False) for name, v in puts]
+
+
 def test_mode_setpoints_take_control_first(device_harness, backend, pair):
     daemon, _poller = pair
     run(device_harness, lambda: setattr(daemon, "pulse_power1", 75))
