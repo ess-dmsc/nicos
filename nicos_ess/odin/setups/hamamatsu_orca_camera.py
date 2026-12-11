@@ -5,24 +5,24 @@ description = "ODIN Hamamatsu Orca camera"
 camera_system_pv_root = "ODIN-DtCMOS:"
 camera_device_pv_root = "NDet-OrcF43:"
 camera_ndplugin_pv_root = "image1:"
-water_cooler_pv_root = "ODIN-DtCMOS:NDet-FTCtrl-001:"
+water_cooler_pv_root = "ODIN-DtCMOS:WtrC-TE-001:"
 
 devices = dict(
-    # watercooler_mode=device(
-    #     "nicos_ess.devices.epics.pva.EpicsMappedMoveable",
-    #     description="The water cooler mode.",
-    #     readpv=f"{water_cooler_pv_root}Mode-R",
-    #     writepv=f"{water_cooler_pv_root}Mode-S",
-    #     visibility=(),
-    # ),
-    # watercooler_temperature=device(
-    #     "nicos_ess.devices.epics.pva.EpicsAnalogMoveable",
-    #     description="The water cooler temperature.",
-    #     readpv=f"{water_cooler_pv_root}Temperature-R",
-    #     writepv=f"{water_cooler_pv_root}TemperatureSP0-S",
-    #     targetpv=f"{water_cooler_pv_root}TemperatureSP0-R",
-    #     visibility=(),
-    # ),
+    watercooler_mode=device(
+        "nicos_ess.devices.epics.pva.EpicsMappedMoveable",
+        description="The water cooler mode.",
+        readpv=f"{water_cooler_pv_root}Mode-R",
+        writepv=f"{water_cooler_pv_root}Mode-S",
+        visibility=(),
+    ),
+    watercooler_temperature=device(
+        "nicos_ess.devices.epics.pva.EpicsAnalogMoveable",
+        description="The water cooler temperature.",
+        readpv=f"{water_cooler_pv_root}Temperature-R",
+        writepv=f"{water_cooler_pv_root}TemperatureSP0-S",
+        targetpv=f"{water_cooler_pv_root}TemperatureSP0-R",
+        visibility=(),
+    ),
     orca_camera=device(
         "nicos_ess.devices.epics.adcore.OrcaFlash4",
         description="The light tomography Orca camera.",
@@ -31,7 +31,7 @@ devices = dict(
         pva=True,
         monitor=True,
         pollinterval=0.5,
-        # watercooler="watercooler_mode",  # wait for the julabo
+        watercooler="watercooler_mode",
     ),
     orca_chip_temperature=device(
         "nicos_ess.devices.epics.pva.EpicsReadable",
