@@ -37,7 +37,6 @@ PROPOSAL_EVAL = {
         PROPOSAL["title"],
         PROPOSAL["users"],
         PROPOSAL["localcontacts"],
-        "report",
     ),
     f"Exp.new(title='{PROPOSAL['title']}', "
     f"localcontacts={PROPOSAL['localcontacts']}, "

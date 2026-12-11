@@ -35,8 +35,7 @@ EXP_PANEL_PROPOSAL_EVAL = (
     "session.experiment.proposal, "
     "session.experiment.title, "
     "session.experiment.users, "
-    "session.experiment.localcontact, "
-    "session.experiment.errorbehavior"
+    "session.experiment.localcontact"
 )
 
 # nicos_ess/gui/mainwindow.py:update_text reads the ToolbarItem data sources.
@@ -61,7 +60,7 @@ EXP_PANEL_EVALS = {
     "session.experiment._canQueryProposals()": False,
     'session.experiment.propinfo["notif_emails"]': [],
     "session.experiment.get_samples()": [],
-    EXP_PANEL_PROPOSAL_EVAL: ("", "", [], [], "abort"),
+    EXP_PANEL_PROPOSAL_EVAL: ("", "", [], []),
 }
 
 # nicos_ess/gui/panels/logviewer.py reads config paths during startup.
