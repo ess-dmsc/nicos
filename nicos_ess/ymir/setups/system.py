@@ -53,7 +53,7 @@ devices = dict(
         "nicos.devices.datasinks.DaemonSink",
     ),
     liveview=device(
-        "nicos.devices.datasinks.LiveViewSink",
+        "nicos_ess.devices.datasinks.live_view.ReducedLiveViewSink",
     ),
     scanlog=device(
         "nicos_ess.devices.datasinks.scan_log.ScanLogSink",
@@ -134,7 +134,6 @@ devices = dict(
         "nicos_ess.devices.datasinks.nexus_structure.NexusStructureJsonFile",
         description="Provides the NeXus structure",
         nexus_config_path="nicos_ess/ymir/nexus/ymir_nexus.json",
-        area_det_collector_device="area_detector_collector",
         instrument_name="ymir",
         visibility=(),
     ),

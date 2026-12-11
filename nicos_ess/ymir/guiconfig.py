@@ -24,12 +24,22 @@ main_window = vbox(
                         ),
                         ("Scan Plot", panel("nicos_ess.gui.panels.scans.ScansPanel")),
                         (
-                            "Detector Image",
-                            panel("nicos_ess.gui.panels.live_pyqt.MultiLiveDataPanel"),
+                            "Live 1",
+                            panel(
+                                "nicos_ess.gui.panels.liveview.LiveViewPanel", index=1
+                            ),
                         ),
                         (
-                            "Live Data Panel",
-                            panel("nicos_ess.gui.panels.livedata.LiveDataPanel"),
+                            "Live 2",
+                            panel(
+                                "nicos_ess.gui.panels.liveview.LiveViewPanel", index=2
+                            ),
+                        ),
+                        (
+                            "Live 3",
+                            panel(
+                                "nicos_ess.gui.panels.liveview.LiveViewPanel", index=3
+                            ),
                         ),
                         (
                             "Chopper",
@@ -52,7 +62,7 @@ main_window = vbox(
                                 align_x="align_x",
                                 align_y="align_y",
                                 camera="ad_sim_detector",
-                                collector="ad_sim_detector_area_detector_collector",
+                                collector="ad_sim_detector_collector",
                                 source_motor="source_motor",
                                 flatpanel_motor="flatpanel_motor",
                                 setups="xray_setup",

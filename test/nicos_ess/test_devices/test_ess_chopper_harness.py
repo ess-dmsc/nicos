@@ -577,6 +577,7 @@ def test_stopping_does_not_touch_the_disc(device_harness, backend, disc):
         ("Lvl_Alrm", 1, (status.WARN, "Warnings")),
         ("Lvl_Alrm", 3, (status.ERROR, "Trip")),
         ("CtrlMd_RB", 2, (status.WARN, "controlled from Local, not EPICS")),
+        ("ChopState_R", len(STATES), (status.WARN, "the chopper state is undefined")),
     ],
 )
 def test_status(device_harness, backend, disc, suffix, value, expected):

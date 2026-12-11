@@ -1348,7 +1348,7 @@ requires-dist = [
     { name = "kafka-logging-handler", specifier = ">=0.2.4" },
     { name = "nicos-fork", editable = "." },
     { name = "nicos-fork", extras = ["gui"], marker = "extra == 'gui'", editable = "." },
-    { name = "yuos-query", specifier = ">=0.2.0" },
+    { name = "yuos-query", specifier = ">=0.5.0" },
 ]
 provides-extras = ["gui"]
 
@@ -1457,9 +1457,9 @@ requires-dist = [
     { name = "pyqt6-qt6", marker = "extra == 'gui-qt6'", specifier = ">=6.6.2" },
     { name = "pyqt6-webengine", marker = "extra == 'gui-qt6'", specifier = ">=6.6.0" },
     { name = "pyqt6-webengine-qt6", marker = "extra == 'gui-qt6'", specifier = ">=6.6.0" },
-    { name = "pyqtgraph", specifier = ">=0.12.4" },
-    { name = "pyqtgraph", marker = "extra == 'gui'", specifier = ">=0.12.4" },
-    { name = "pyqtgraph", marker = "extra == 'gui-qt6'", specifier = ">=0.12.4" },
+    { name = "pyqtgraph", specifier = ">=0.14.0" },
+    { name = "pyqtgraph", marker = "extra == 'gui'", specifier = ">=0.14.0" },
+    { name = "pyqtgraph", marker = "extra == 'gui-qt6'", specifier = ">=0.14.0" },
     { name = "pyqtwebengine", marker = "extra == 'gui'", specifier = ">=5.15.5" },
     { name = "pyzmq", specifier = ">=13.1.0" },
     { name = "qscintilla", marker = "extra == 'gui'", specifier = ">=2.13.4" },
@@ -2781,14 +2781,14 @@ wheels = [
 
 [[package]]
 name = "yuos-query"
-version = "0.4.3"
+version = "0.5.0"
 source = { registry = "https://artifactory.esss.lu.se/artifactory/api/pypi/ecdc-pypi/simple" }
 dependencies = [
     { name = "gql" },
     { name = "requests" },
     { name = "requests-toolbelt" },
 ]
-sdist = { url = "https://artifactory.esss.lu.se/artifactory/api/pypi/ecdc-pypi/yuos-query/0.4.3/yuos_query-0.4.3.tar.gz", hash = "sha256:1cc51cde7fc94669d5a8c8092010e5ae93676bc6ef54968ad422d96544025466" }
+sdist = { url = "https://artifactory.esss.lu.se/artifactory/api/pypi/ecdc-pypi/yuos-query/0.5.0/yuos_query-0.5.0.tar.gz", hash = "sha256:5b89d030108cef0ce97372fe01a14c0d8f48e8fa89e964f188a8b8a4ed996d36" }
 wheels = [
-    { url = "https://artifactory.esss.lu.se/artifactory/api/pypi/ecdc-pypi/yuos-query/0.4.3/yuos_query-0.4.3-py3-none-any.whl", hash = "sha256:a7d30bc3ca035d301fef2919ac6313f4d7f541f88958c6e101e7fbabbbd8e978" },
+    { url = "https://artifactory.esss.lu.se/artifactory/api/pypi/ecdc-pypi/yuos-query/0.5.0/yuos_query-0.5.0-py3-none-any.whl", hash = "sha256:d506a6fce7b52eba2f6945548d64f1c29c3ae38a9face626c8d0d4bc6d52d712" },
 ]

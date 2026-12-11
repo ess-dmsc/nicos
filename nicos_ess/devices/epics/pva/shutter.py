@@ -4,6 +4,7 @@ from nicos.core import (
     pvname,
     status,
 )
+from nicos.devices.epics.status import UNDEFINED
 from nicos_ess.devices.epics.pva.epics_common import (
     command_channel,
     enum_status_channel,
@@ -93,9 +94,12 @@ class EpicsShutter(EpicsMappedMoveable):
         # The ADS write returns before the next IOC readback cycle.  Wait only
         # for the short hardware acknowledgement, not for the movement.  This
         # prevents the previous IDLE from completing the new NICOS target.
+        # An undefined status code after an IOC restart is no acknowledgement.
         self._epics.wait_for(
             "status_code",
-            lambda value: self._normalize_status_code(value) != "IDLE",
+            lambda value: (
+                value != UNDEFINED and self._normalize_status_code(value) != "IDLE"
+            ),
             timeout=self.epicstimeout,
         )
 

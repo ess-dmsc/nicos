@@ -34,7 +34,7 @@ devices = dict(
     ),
     conssink=device("nicos_ess.devices.datasinks.console_scan_sink.ConsoleScanSink"),
     daemonsink=device("nicos.devices.datasinks.DaemonSink"),
-    liveview=device("nicos.devices.datasinks.LiveViewSink"),
+    liveview=device("nicos_ess.devices.datasinks.live_view.ReducedLiveViewSink"),
     KafkaForwarder=device(
         "nicos_ess.devices.forwarder.EpicsKafkaForwarder",
         description="Monitors the status of the Forwarder",
@@ -51,7 +51,6 @@ devices = dict(
         "nicos_ess.devices.datasinks.nexus_structure.NexusStructureJsonFile",
         description="Provides the NeXus structure",
         nexus_config_path="nexus-json-templates/odin/odin-dynamic.json",
-        area_det_collector_device="area_detector_collector",
         instrument_name="odin",
         visibility=(),
     ),

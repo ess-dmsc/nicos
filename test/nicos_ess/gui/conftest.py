@@ -21,6 +21,7 @@ from pytest import CollectReport, StashKey
 
 from nicos.clients.base import ConnectionData
 from nicos.clients.gui.config import processGuiConfig
+from nicos.guisupport.qt import QApplication, QEvent, Qt
 from nicos.utils import importString
 from nicos.utils.loggers import NicosLogger
 from test.nicos_ess.gui.doubles import FakeClientTransport, FakeDaemon
@@ -69,6 +70,22 @@ def pytest_configure(config):
         runtime_dir.chmod(0o700)
         config._nicos_test_xdg_runtime_dir = runtime_dir
         os.environ["XDG_RUNTIME_DIR"] = str(runtime_dir)
+
+    # The GUI writes its QSettings to a temporary folder instead of the user's
+    # ~/.config. When the run ends, the folder is removed and the old
+    # XDG_CONFIG_HOME comes back.
+    settings_folder = tempfile.TemporaryDirectory(prefix="nicos-gui-settings-")
+    original_config_home = os.environ.get("XDG_CONFIG_HOME")
+    os.environ["XDG_CONFIG_HOME"] = settings_folder.name
+
+    def restore_config_home():
+        if original_config_home is None:
+            os.environ.pop("XDG_CONFIG_HOME", None)
+        else:
+            os.environ["XDG_CONFIG_HOME"] = original_config_home
+        settings_folder.cleanup()
+
+    config.add_cleanup(restore_config_home)
 
     # Some CI invocations disable entry-point plugin autoloading. These tests
     # require pytest-qt for both qtbot and qt_log_ignore.
@@ -229,7 +246,7 @@ def gui_window_factory(monkeypatch, qtbot, fake_daemon, request, tmp_path):
         # Keep this NicosLogger visible to pytest's stdlib caplog capture.
         mainwindow_log.parent = logging.getLogger()
         mainwindow_log.propagate = True
-        window = mainwindow_cls(mainwindow_log, config)
+        window = mainwindow_cls(mainwindow_log, config, False, "localhost", "guest")
         window.autoconnect = False
         window.confirmexit = False
 
@@ -285,6 +302,11 @@ def gui_window_factory(monkeypatch, qtbot, fake_daemon, request, tmp_path):
                 teardown_errors.append(err)
 
     QApplication.processEvents()
+    # processEvents leaves deleteLater for a real event loop. Until then the C++
+    # widgets live on while the GC may already have cleared their Python slots,
+    # and a timer or animation of the old window calls a cleared slot during the
+    # next test.
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     if teardown_errors:
         _raise_teardown_errors(teardown_errors)
 
@@ -383,3 +405,56 @@ def gui_panel(request, gui_window):
     if panel_class is None:
         raise ValueError("gui_panel requires an indirect panel class parameter")
     return get_panel_by_class(gui_window, panel_class)
+
+
+@pytest.fixture(autouse=True)
+def no_mouse_button_held(request):
+    """A button that a test leaves held hides the hover box in later tests.
+
+    The fixture releases the button before it fails, so that only the test
+    that left it held fails.
+    """
+    yield
+    if QApplication.instance() is None:
+        return
+    held = QApplication.mouseButtons()
+    if held == Qt.MouseButton.NoButton:
+        return
+    from pytestqt.qt_compat import qt_api
+
+    from nicos.guisupport.qt import QEvent, QWidget
+
+    # The windows of the test are closed already, and QTest needs a shown
+    # window to send the release to.
+    window = QWidget()
+    window.show()
+    buttons = {
+        "left": Qt.MouseButton.LeftButton,
+        "right": Qt.MouseButton.RightButton,
+        "middle": Qt.MouseButton.MiddleButton,
+    }
+    held_names = [name for name, button in buttons.items() if held & button]
+    for name in held_names:
+        qt_api.QtTest.QTest.mouseRelease(window, buttons[name])
+    window.close()
+    window.deleteLater()
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    pytest.fail(
+        f"{request.node.nodeid} left the {' and '.join(held_names)} mouse button held"
+    )
+
+
+@pytest.fixture(autouse=True)
+def no_saved_settings():
+    """Closing a window saves its settings, and a later test would read them."""
+    from nicos.guisupport.qt import QSettings
+
+    def clear():
+        if QApplication.instance() is not None:
+            settings = QSettings()
+            settings.clear()
+            settings.sync()
+
+    clear()
+    yield
+    clear()

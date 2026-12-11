@@ -1,270 +1,129 @@
 import threading
 import time
-from enum import Enum
 
-import numpy
 import numpy as np
 
 from nicos import session
 from nicos.core import (
-    LIVE,
     POLLER,
     SIMULATION,
     ArrayDesc,
-    CacheError,
-    Measurable,
     Override,
     Param,
     Value,
-    floatrange,
-    multiStatus,
     oneof,
     status,
     tupleof,
-    usermethod,
 )
-from nicos.devices.generic import Detector, ImageChannelMixin, ManualSwitch
-from nicos.utils import byteBuffer, createThread
+from nicos.devices.generic import ActiveChannel, ImageChannelMixin
 
-binning_factor_map = {
-    0: "1x1",
-    1: "2x2",
-    2: "4x4",
-}
-
-PROJECTION, FLATFIELD, DARKFIELD, INVALID = 0, 1, 2, 3
+SENSOR_PIXELS = 1024
 
 
-class ImageMode(Enum):
-    SINGLE = 0
-    MULTIPLE = 1
-    CONTINUOUS = 2
+def sensor_slice(start, size, binning):
+    """Return the sensor pixels along one axis that a region covers.
 
-
-class ImageType(ManualSwitch):
+    Like an ADCore driver, the region is cut to the sensor and to whole bins.
     """
-    Class that contains the image type for a tomography experiment using the
-    epics AreaDetector class.
-    """
-
-    parameter_overrides = {
-        "fmtstr": Override(default="%d"),
-        "states": Override(
-            mandatory=False, default=list(range(PROJECTION, INVALID + 1))
-        ),
-        "maxage": Override(default=0),
-        "pollinterval": Override(default=None, userparam=False, settable=False),
-    }
-
-    hardware_access = False
-
-    _image_key_to_image_type = {
-        PROJECTION: "Projection",
-        FLATFIELD: "Flat field",
-        DARKFIELD: "Dark field",
-        INVALID: "Invalid",
-    }
-
-    def doStatus(self, maxage=0):
-        if self.target == INVALID:
-            return status.WARN, "State is invalid for a tomography experiment."
-        return status.OK, self._image_key_to_image_type[self.target]
-
-    def doStart(self, target):
-        ManualSwitch.doStart(self, target)
-        if self._mode != SIMULATION:
-            if not self._cache:
-                raise CacheError(
-                    self,
-                    "Detector requires a running cache for "
-                    "full functionality. Please check its status.",
-                )
-            curr_time = time.time()
-            self._cache.put(self._name, "value", target, curr_time)
-            self._cache.put(self._name, "status", self.doStatus(), curr_time)
-
-    @usermethod
-    def set_to_projection(self):
-        """Set the image key to projection"""
-        self.move(PROJECTION)
-
-    @usermethod
-    def set_to_flat_field(self):
-        """Set the image key to flat field"""
-        self.move(FLATFIELD)
-
-    @usermethod
-    def set_to_dark_field(self):
-        """Set the image key to dark field"""
-        self.move(DARKFIELD)
-
-    @usermethod
-    def set_to_invalid(self):
-        """Set the image key to invalid"""
-        self.move(INVALID)
+    start = min(max(start, 0), SENSOR_PIXELS - binning)
+    size = min(max(size, binning), SENSOR_PIXELS - start)
+    return slice(start, start + size - size % binning)
 
 
 class FakeAreaDetector:
-    def __init__(self):
-        self._image_modes = ["single", "multiple", "continuous"]
-        self._binning_factors = ["1x1", "2x2", "4x4"]
-        self._image_mode = "single"
-        self._binning = "1x1"
-        self._max_sizex = 1024
-        self._max_sizey = 1024
-        self._sizex = 1024
-        self._sizey = 1024
-        self._startx = 0
-        self._starty = 0
-        self._acquiretime = 0.1
-        self._acquireperiod = 1.0
-        self._num_images = 1
-        self._image_counter = 0
-        self._callback = None
-        self._status_callback = None
-        self._run_thread = threading.Thread(target=self._run, daemon=True)
-        self._status_thread = threading.Thread(target=self._update_status, daemon=True)
-        self._running_flag = threading.Event()
-        self._running_flag.clear()
-        self._run_thread.start()
-        self._status_thread.start()
-        self._status = status.OK, "Done"
-        self._image = np.zeros((self._max_sizey, self._max_sizex))
+    """A sensor that takes images in a thread with the settings of *camera*."""
 
-    def register_callback(self, callback):
-        self._callback = callback
-
-    def register_status_callback(self, callback):
-        self._status_callback = callback
-
-    def _update_status(self):
-        while True:
-            if self._running_flag.is_set():
-                self._status = status.BUSY, "Acquiring"
-            else:
-                self._status = status.OK, "Done"
-            if self._status_callback is not None:
-                self._status_callback()
-            time.sleep(1)
+    def __init__(self, camera, on_change):
+        self._camera = camera
+        self._on_change = on_change
+        self.image = None
+        self.image_counter = 0
+        self.acquiring = threading.Event()
+        self._run_number = 0
+        self._closed = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
 
     def acquire(self):
-        self._running_flag.set()
-        self._image_counter = 0
+        self.image_counter = 0
+        self._run_number += 1
+        self.acquiring.set()
 
-    def stop(self):
-        self._running_flag.clear()
+    def close(self):
+        self.acquiring.clear()
+        self._closed.set()
+        self._thread.join()
 
     def _run(self):
-        while True:
-            if self._running_flag.is_set():
-                self._status = status.BUSY, "Acquiring"
-                self._status_callback()
-                time.sleep(self._acquireperiod)
-                self._gen_image()
-                self._status_callback()
+        while not self._closed.is_set():
+            if not self.acquiring.wait(0.01):
+                continue
+            run_number = self._run_number
+            if self._closed.wait(self._camera.acquireperiod):
+                continue
+            image = self._take_image()
+            # The image belongs to no run if the run was stopped or restarted
+            # during the period or the exposure.
+            if run_number != self._run_number or not self.acquiring.is_set():
+                continue
+            self.image = image
+            self.image_counter += 1
+            mode = self._camera.imagemode
+            if mode == "single" or (
+                mode == "multiple" and self.image_counter >= self._camera.numimages
+            ):
+                self.acquiring.clear()
+            self._on_change()
 
-                if self._image_mode == "single":
-                    self._running_flag.clear()
-                    self._status_callback()
-                elif self._image_mode == "multiple":
-                    if self._image_counter >= self._num_images:
-                        self._running_flag.clear()
-                        self._status_callback()
-            else:
-                self._status = status.OK, "Done"
-
-            time.sleep(0.01)
-
-    def _gen_image(self):
-        self._status = status.BUSY, "Acquiring"
-        y = np.linspace(0, self._max_sizey - 1, self._max_sizey)
-        x = np.linspace(0, self._max_sizex - 1, self._max_sizex)
-        x, y = np.meshgrid(x, y)
-
-        center_x = self._max_sizex / 2
-        center_y = self._max_sizey / 2 + self._max_sizey * 0.1
-
-        sigma_x = self._max_sizex / 8
-        sigma_y = self._max_sizey / 4
-
-        image = np.exp(
-            -(
-                ((x - center_x) ** 2) / (2 * sigma_x**2)
-                + ((y - center_y) ** 2) / (2 * sigma_y**2)
-            )
-        )
-
+    def _take_image(self):
+        y, x = np.mgrid[:SENSOR_PIXELS, :SENSOR_PIXELS] / SENSOR_PIXELS
+        image = np.exp(-32 * (x - 0.5) ** 2 - 8 * (y - 0.6) ** 2)
         image += np.abs(np.random.normal(0, 0.1, image.shape))
-        image *= 100 * self._acquiretime
-        image *= np.random.uniform(0.8, 1.2)
-
-        try:
-            image = image[
-                self._starty : self._starty + self._sizey,
-                self._startx : self._startx + self._sizex,
-            ]
-        except Exception:
-            return
-        binning_factor = int(self._binning[0])
-        if binning_factor > 1:
-            image = image.reshape(
-                self._sizey // binning_factor,
-                binning_factor,
-                self._sizex // binning_factor,
-                binning_factor,
-            ).mean(axis=(1, 3))
-
-        self._image = image.flatten()
-        self._image_counter += 1
-        if self._callback:
-            self._callback()
+        image *= 100 * self._camera.acquiretime * np.random.uniform(0.8, 1.2)
+        binning, rows, columns = self._camera.region()
+        image = image[rows, columns]
+        height, width = image.shape
+        return image.reshape(
+            height // binning, binning, width // binning, binning
+        ).mean(axis=(1, 3))
 
 
-class AreaDetector(ImageChannelMixin, Measurable):
+class AreaDetector(ImageChannelMixin, ActiveChannel):
+    """A simulated camera as a NICOS image channel.
+
+    With a preset such as ``count(virtual_camera=3)`` the camera stops after
+    that many images. Without a preset it acquires until the detector
+    finishes it. Like the setpoints of an ADCore driver, the region parameters
+    keep the requested values, and the frames and arrayInfo show the region
+    cut to the sensor and to whole bins.
     """
-    Device that controls and acquires data from an area detector.
-    """
-
-    _hardware_access = False
 
     parameters = {
-        "iscontroller": Param(
-            "If this channel is an active controller",
-            type=bool,
-            settable=True,
-            default=True,
-        ),
         "imagemode": Param(
             "Mode to acquire images.",
             type=oneof("single", "multiple", "continuous"),
             settable=True,
             default="continuous",
-            volatile=False,
         ),
         "binning": Param(
             "Binning factor",
             type=oneof("1x1", "2x2", "4x4"),
             settable=True,
             default="1x1",
-            volatile=False,
         ),
-        "sizex": Param("Image X size.", settable=True, volatile=False, type=int),
-        "sizey": Param("Image Y size.", settable=True, volatile=False, type=int),
-        "startx": Param(
-            "Image X start index.", settable=True, volatile=False, type=int
-        ),
-        "starty": Param(
-            "Image Y start index.", settable=True, volatile=False, type=int
-        ),
-        "acquiretime": Param("Exposure time ", settable=True, volatile=False),
+        "sizex": Param("Image X size.", type=int, settable=True, default=SENSOR_PIXELS),
+        "sizey": Param("Image Y size.", type=int, settable=True, default=SENSOR_PIXELS),
+        "startx": Param("Image X start index.", type=int, settable=True),
+        "starty": Param("Image Y start index.", type=int, settable=True),
+        "acquiretime": Param("Exposure time.", unit="s", default=0.1, settable=True),
         "acquireperiod": Param(
-            "Time between exposure starts.", settable=True, volatile=False
+            "Time between exposure starts.", unit="s", default=1.0, settable=True
         ),
         "numimages": Param(
             "Number of images to take (only in imageMode=multiple).",
-            settable=True,
-            volatile=False,
             type=int,
+            settable=True,
+            default=1,
         ),
         "curstatus": Param(
             "Store the current device status",
@@ -274,285 +133,97 @@ class AreaDetector(ImageChannelMixin, Measurable):
         ),
     }
 
-    _image_array = numpy.zeros((10, 10))
-    _detector_collector_name = ""
-    _last_update = 0
-    _plot_update_delay = 2.0
+    parameter_overrides = {
+        "unit": Override(default="images", mandatory=False),
+    }
 
     def doPreinit(self, mode):
-        if mode == SIMULATION:
-            return
-        self._image_processing_lock = threading.Lock()
+        self.arraydesc = ArrayDesc(self.name, shape=(1, 1), dtype=np.uint16)
+        if mode != SIMULATION:
+            self._ad_simulator = FakeAreaDetector(self, self.on_status_callback)
 
-        self._ad_simulator = FakeAreaDetector()
-        self._initilize_ad_simulator()
-        if session.sessiontype != POLLER:
-            self._ad_simulator.register_callback(self.on_image_callback)
-            self._ad_simulator.register_status_callback(self.on_status_callback)
-
-    def _initilize_ad_simulator(self):
-        self._ad_simulator._sizex = int(self.sizex)
-        self._ad_simulator._sizey = int(self.sizey)
-        self._ad_simulator._startx = int(self.startx)
-        self._ad_simulator._starty = int(self.starty)
-        self._ad_simulator._acquiretime = self.acquiretime
-        self._ad_simulator._acquireperiod = self.acquireperiod
-        self._ad_simulator._num_images = int(self.numimages)
-        self._ad_simulator._image_mode = self.imagemode
-        self._ad_simulator._binning = self.binning
+    def doShutdown(self):
+        if hasattr(self, "_ad_simulator"):
+            self._ad_simulator.close()
 
     def doPrepare(self):
-        self._update_status(status.BUSY, "Preparing")
-        self._update_status(status.OK, "")
-        self.arraydesc = self.arrayInfo()[0]
+        self.update_arraydesc()
 
     def _update_status(self, new_status, message):
-        self._cache.put(self._name, "status", self.curstatus, time.time())
         self._setROParam("curstatus", (new_status, message))
+        self._cache.put(self._name, "status", self.curstatus, time.time())
 
     def on_status_callback(self):
-        status, message = self._ad_simulator._status
-        self._update_status(status, message)
+        self._update_status(*self.doStatus())
         self._cache.put(
-            self._name, "value", self._ad_simulator._image_counter, time.time()
+            self._name, "value", [self._ad_simulator.image_counter], time.time()
         )
 
     def valueInfo(self):
-        return (Value(self.name, fmtstr="%d"),)
+        return (Value(self.name, unit=self.unit, type="counter", fmtstr="%d"),)
 
     def arrayInfo(self):
         self.update_arraydesc()
-        return tuple([self.arraydesc])
+        return (self.arraydesc,)
+
+    def region(self):
+        """Return the binning and the sensor rows and columns of a frame."""
+        binning = int(self.binning[0])
+        rows = sensor_slice(self.starty, self.sizey, binning)
+        columns = sensor_slice(self.startx, self.sizex, binning)
+        return binning, rows, columns
 
     def update_arraydesc(self):
-        shape = self.sizey, self.sizex
-        binning_factor = int(self.binning[0])
-        shape = (shape[0] // binning_factor, shape[1] // binning_factor)
-        self._plot_update_delay = (shape[0] * shape[1]) / 2097152.0
-        data_type = np.uint16
-        self.arraydesc = ArrayDesc(self.name, shape=shape, dtype=data_type)
-
-    def on_image_callback(self):
-        status, message = self._ad_simulator._status
-        self._update_status(status, message)
-        if time.monotonic() - self._last_update > self._plot_update_delay:
-            _thread = createThread(f"get_image_{time.time_ns()}", self.get_image)
-
-    def get_image(self):
-        dataarray = self._ad_simulator._image
-        shape = self.arrayInfo()[0].shape
-        dataarray = dataarray.reshape(shape)
-        self.putResult(LIVE, dataarray, time.time())
-        self._last_update = time.monotonic()
-
-    def putResult(self, quality, data, timestamp):
-        self._image_array = data
-        databuffer = [byteBuffer(numpy.ascontiguousarray(data))]
-        datadesc = [
-            dict(
-                dtype=data.dtype.str,
-                shape=data.shape,
-                labels={
-                    "x": {"define": "classic"},
-                    "y": {"define": "classic"},
-                },
-                plotcount=1,
-            )
-        ]
-        if databuffer:
-            parameters = dict(
-                uid=0,
-                time=timestamp,
-                det=self._detector_collector_name,
-                tag=LIVE,
-                datadescs=datadesc,
-            )
-            labelbuffers = []
-            with self._image_processing_lock:
-                session.updateLiveData(parameters, databuffer, labelbuffers)
-
-    def doSetPreset(self, **preset):
-        if not preset:
-            # keep old settings
-            return
-        self._lastpreset = preset.copy()
+        binning, rows, columns = self.region()
+        shape = (
+            (rows.stop - rows.start) // binning,
+            (columns.stop - columns.start) // binning,
+        )
+        self.arraydesc = ArrayDesc(self.name, shape=shape, dtype=np.uint16)
 
     def doStatus(self, maxage=0):
-        severity, state = self.curstatus
-        return severity, state
+        # The poller has its own simulator that never acquires, so it shows
+        # the status that the daemon writes.
+        if session.sessiontype == POLLER:
+            return self.curstatus
+        if self._ad_simulator.acquiring.is_set():
+            return status.BUSY, "Acquiring"
+        return status.OK, ""
 
-    def _limit_size(self, value, max_value):
-        if value > max_value:
-            value = max_value
-        return int(value)
-
-    def _limit_start(self, value):
-        if value < 0:
-            value = 0
-        return int(value)
-
-    def doStart(self, **preset):
-        num_images = self._lastpreset.get("n", None)
-        if num_images == 0:
-            return
-        elif not num_images or num_images < 0:
+    def doStart(self):
+        if not self.iscontroller or not self.preselection:
             self.imagemode = "continuous"
-        elif num_images == 1:
+        elif self.preselection == 1:
             self.imagemode = "single"
-        elif num_images > 1:
+        else:
             self.imagemode = "multiple"
-            self.numimages = num_images
-        self.doAcquire()
-
-    def doAcquire(self):
+            self.numimages = self.preselection
         self._ad_simulator.acquire()
+        self._update_status(status.BUSY, "Acquiring")
 
     def doFinish(self):
         self.doStop()
 
     def doStop(self):
-        self._ad_simulator.stop()
+        self._ad_simulator.acquiring.clear()
+        self.on_status_callback()
 
     def doRead(self, maxage=0):
-        return self._ad_simulator._image_counter
+        return [self._ad_simulator.image_counter]
 
     def doReadArray(self, quality):
-        return self._image_array
-
-    def doReadSizex(self):
-        return self._ad_simulator._sizex
-
-    def doWriteSizex(self, value):
-        self._ad_simulator._sizex = int(
-            self._limit_size(value, self._ad_simulator._max_sizex)
-        )
-
-    def doReadSizey(self):
-        return self._ad_simulator._sizey
-
-    def doWriteSizey(self, value):
-        self._ad_simulator._sizey = int(
-            self._limit_size(value, self._ad_simulator._max_sizey)
-        )
-
-    def doReadStartx(self):
-        return self._ad_simulator._startx
-
-    def doWriteStartx(self, value):
-        self._ad_simulator._startx = int(self._limit_start(value))
-
-    def doReadStarty(self):
-        return self._ad_simulator._starty
-
-    def doWriteStarty(self, value):
-        self._ad_simulator._starty = int(self._limit_start(value))
-
-    def doReadAcquiretime(self):
-        return self._ad_simulator._acquiretime
-
-    def doWriteAcquiretime(self, value):
-        self._ad_simulator._acquiretime = value
-
-    def doReadAcquireperiod(self):
-        return self._ad_simulator._acquireperiod
-
-    def doWriteAcquireperiod(self, value):
-        self._ad_simulator._acquireperiod = value
-
-    def doReadNumimages(self):
-        return self._ad_simulator._num_images
-
-    def doWriteNumimages(self, value):
-        self._ad_simulator._num_images = int(value)
-
-    def doWriteImagemode(self, value):
-        self._ad_simulator._image_mode = value
-
-    def doReadImagemode(self):
-        return self._ad_simulator._image_mode
-
-    def doReadBinning(self):
-        return self._ad_simulator._binning
-
-    def doWriteBinning(self, value):
-        self._ad_simulator._binning = value
-
-    def get_topic_and_source(self):
-        return "some_topic", "some_source"
-
-
-class AreaDetectorCollector(Detector):
-    """
-    A device class that collects the area detectors present in the instrument
-    setup.
-    """
-
-    parameter_overrides = {
-        "unit": Override(default="images", settable=False, mandatory=False),
-        "fmtstr": Override(default="%d"),
-        "liveinterval": Override(type=floatrange(0.5), default=1, userparam=True),
-        "pollinterval": Override(default=1, userparam=True, settable=False),
-    }
-
-    _presetkeys = set()
-    _hardware_access = False
-
-    def doPreinit(self, mode):
-        for image_channel in self._attached_images:
-            image_channel._detector_collector_name = self.name
-            self._presetkeys.add(image_channel.name)
-        self._channels = self._attached_images
-        self._collectControllers()
-
-    def _collectControllers(self):
-        self._controlchannels, self._followchannels = self._attached_images, []
-
-    def get_array_size(self, topic, source):
-        for area_detector in self._attached_images:
-            if (topic, source) == area_detector.get_topic_and_source():
-                return area_detector.arrayInfo()[0].shape
-        self.log.error(
-            "No array size was found for area detector with topic %s and source %s.",
-            topic,
-            source,
-        )
-        return []
-
-    def doSetPreset(self, **preset):
-        if not preset:
-            # keep old settings
-            return
-
-        for controller in self._controlchannels:
-            sub_preset = preset.get(controller.name)
-            if sub_preset:
-                controller.doSetPreset(**{"n": sub_preset})
-
-        self._lastpreset = preset.copy()
-
-    def doStatus(self, maxage=0):
-        return multiStatus(self._attached_images, maxage)
-
-    def doRead(self, maxage=0):
-        return []
-
-    def doReadArrays(self, quality):
-        return [image.readArray(quality) for image in self._attached_images]
-
-    def doReset(self):
-        pass
-
-    def duringMeasureHook(self, elapsed):
-        if (
-            self.liveinterval is not None
-            and elapsed > self._last_live + self.liveinterval
-        ):
-            self._last_live = elapsed
-            return LIVE
-        return None
-
-    def arrayInfo(self):
-        return tuple(ch.arrayInfo()[0] for ch in self._attached_images)
+        # The simulator keeps the last image of the previous count until the
+        # first image of this count is taken.
+        if not self._ad_simulator.image_counter:
+            return None
+        image = self._ad_simulator.image.astype(np.uint16)
+        self.arraydesc = ArrayDesc(self.name, shape=image.shape, dtype=image.dtype)
+        return image
 
     def doTime(self, preset):
-        return 0
+        if not self.iscontroller or not self.preselection:
+            return 0
+        return self.preselection * self.acquireperiod
+
+    def doSimulate(self, preset):
+        return [self.preselection if self.iscontroller else 0]

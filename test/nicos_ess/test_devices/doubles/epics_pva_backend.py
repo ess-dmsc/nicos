@@ -25,6 +25,7 @@
 from functools import wraps
 
 from nicos.core import status
+from nicos.devices.epics.status import UNDEFINED
 
 
 def _requires_connected_backend(func):
@@ -60,10 +61,7 @@ class FakeEpicsBackend:
 
         choices = self.value_choices.get(pvname)
         if choices and isinstance(value, int):
-            try:
-                return choices[value]
-            except IndexError:
-                return value
+            return choices[value] if 0 <= value < len(choices) else UNDEFINED
         if isinstance(value, bytes):
             return value.decode()
         if hasattr(value, "tolist"):
