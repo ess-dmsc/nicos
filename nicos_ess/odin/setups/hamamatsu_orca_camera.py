@@ -31,8 +31,7 @@ devices = dict(
         pva=True,
         monitor=True,
         pollinterval=0.5,
-        watercooler_mode="watercooler_mode",
-        watercooler_temperature="watercooler_temperature",
+        watercooler="watercooler_mode",
     ),
     orca_chip_temperature=device(
         "nicos_ess.devices.epics.pva.EpicsReadable",
