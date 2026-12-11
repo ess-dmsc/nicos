@@ -307,16 +307,19 @@ class TestDynamicNexusBuilding(TestCase):
             "sample",
         )
 
-        with self.log.assert_warns("sample field 'temperature' is not written"):
+        with self.log.assert_no_msg_matches("is not written"):
             doc = json.loads(self.nexus.get_structure(metainfo, counter=1))
 
-        sample = get_by_named_path(
-            doc, build_named_index_map(doc, include_datasets=False), "/entry/sample"
-        )
+        path_map = build_named_index_map(doc, include_datasets=True)
+        sample = get_by_named_path(doc, path_map, "/entry/sample")
         assert [c.get("name") for c in sample["children"]].count("temperature") == 1
         assert not any(
             c.get("config", {}).get("name") == "temperature" for c in sample["children"]
         )
+        metadata_temperature = get_by_named_path(
+            doc, path_map, "/entry/sample/metadata/temperature"
+        )
+        assert metadata_temperature["config"]["values"] == "0"
 
     def test_dynamic_build_adds_to_existing_and_nested_groups(self):
         self.motor.nexus_config = [
@@ -463,7 +466,9 @@ class TestDynamicNexusBuilding(TestCase):
         assert sample_name_ds is not None
         assert sample_name_ds["config"]["values"] == "SampleA"
 
-        sample_desc_ds = get_by_named_path(doc, path_map, "/entry/sample/description")
+        sample_desc_ds = get_by_named_path(
+            doc, path_map, "/entry/sample/metadata/description"
+        )
         assert sample_desc_ds is not None
         assert sample_desc_ds["config"]["values"] == "A test sample"
 
