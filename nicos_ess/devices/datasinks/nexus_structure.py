@@ -474,7 +474,7 @@ class NexusStructureJsonFile(NexusStructureProvider):
         "Loki specific sample name extraction"
         current_position = metainfo[("sample_changer", "value")][0]
         for sample in samples[0].values():
-            if sample["position"] == current_position:
+            if sample.get("position") == current_position:
                 return sample.get("samplename")
         return None
 
