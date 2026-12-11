@@ -1,16 +1,10 @@
 """Minimal NICOS GUI panel showing the current sample and selecting another."""
 
 from nicos.clients.gui.panels import Panel
-from nicos.clients.gui.utils import ScriptExecQuestion
-from nicos.guisupport.qt import (
-    QComboBox,
-    QGridLayout,
-    QLabel,
-    QMessageBox,
-    QPushButton,
-    QSizePolicy,
-    Qt,
-)
+from nicos.clients.gui.utils import ScriptExecQuestion, loadUi
+from nicos.guisupport.qt import QMessageBox, pyqtSlot
+from nicos.utils import findResource
+from nicos_ess.gui.utils import refresh_widget
 
 
 class QuickSamplePanel(Panel):
@@ -38,51 +32,7 @@ class QuickSamplePanel(Panel):
         self._show_sample(None)
 
     def _build_ui(self):
-        title = QLabel("Current sample:", self)
-        font = title.font()
-        font.setBold(True)
-        title.setFont(font)
-        self.sample_name = QLabel(self)
-        self.sample_name.setFont(font)
-        # long names must not widen the column
-        self.sample_name.setSizePolicy(
-            QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
-        )
-        self.sample_name.setTextInteractionFlags(
-            Qt.TextInteractionFlag.TextSelectableByMouse
-        )
-
-        self.samples_combo = QComboBox(self)
-        self.samples_combo.setSizeAdjustPolicy(
-            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
-        )
-        self.samples_combo.setMinimumContentsLength(4)
-        self.samples_combo.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
-        )
-        self.samples_combo.currentIndexChanged.connect(self._update_buttons)
-        self.next_btn = QPushButton("Next", self)
-        self.next_btn.setToolTip("Put the next sample in the list in the box")
-        self.next_btn.clicked.connect(self.on_next_btn_clicked)
-        self.set_btn = QPushButton("Set", self)
-        self.set_btn.setToolTip("Make the sample in the box the current one")
-        self.set_btn.clicked.connect(self.on_set_btn_clicked)
-        self.clear_btn = QPushButton("Clear", self)
-        self.clear_btn.setToolTip("Unset the current sample")
-        self.clear_btn.clicked.connect(self.on_clear_btn_clicked)
-
-        layout = QGridLayout(self)
-        layout.setContentsMargins(0, 0, 0, 6)
-        layout.addWidget(title, 0, 0)
-        layout.addWidget(self.sample_name, 0, 1, 1, 4)
-        layout.addWidget(self.samples_combo, 1, 0, 1, 2)
-        layout.addWidget(self.next_btn, 1, 2)
-        layout.addWidget(self.set_btn, 1, 3)
-        layout.addWidget(self.clear_btn, 1, 4)
-        layout.setColumnStretch(1, 1)
-        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
-        # smaller buttons than the global ESS style (min-width 75px)
-        self.setStyleSheet("QPushButton { min-width: 0px; padding: 2px 8px; }")
+        loadUi(self, findResource("nicos_ess/gui/panels/ui_files/quick_sample.ui"))
 
     def updateStatus(self, status, exception=False):
         self._current_status = status
@@ -91,10 +41,15 @@ class QuickSamplePanel(Panel):
         self._viewonly = viewonly
         self._update_buttons()
 
+    @pyqtSlot(int)
+    def on_samples_combo_currentIndexChanged(self, index):
+        self._update_buttons()
+
     def _update_buttons(self):
         index = self.samples_combo.currentIndex()
         chosen = self.samples_combo.currentData()
         enabled = not self._viewonly
+        self.prev_btn.setEnabled(enabled and index > 0)
         self.next_btn.setEnabled(enabled and index + 1 < self.samples_combo.count())
         self.set_btn.setEnabled(
             enabled and chosen is not None and chosen != self.current_sample_number
@@ -126,9 +81,17 @@ class QuickSamplePanel(Panel):
 
     def _show_sample(self, sample_number):
         self.current_sample_number = sample_number
-        name = self.samples.get(sample_number, {}).get("samplename")
-        self.sample_name.setText(name or "No sample selected")
-        self.sample_name.setToolTip(name or "")
+        sample = self.samples.get(sample_number)
+        selected = sample is not None
+        self.sample_number.setText(f"#{sample_number}" if selected else "")
+        self.sample_number.setVisible(selected)
+        name = sample["samplename"] if selected else "No sample selected"
+        self.sample_name.setText(name)
+        self.sample_name.setToolTip(name if selected else "")
+        self.card.setProperty("selected", selected)
+        refresh_widget(self.card)
+        for label in (self.sample_number, self.sample_name):
+            refresh_widget(label)
         self.samples_combo.setCurrentIndex(self.samples_combo.findData(sample_number))
         self._update_buttons()
 
@@ -142,14 +105,21 @@ class QuickSamplePanel(Panel):
                 return
         self.client.run(command)
 
+    @pyqtSlot()
     def on_set_btn_clicked(self):
         sample_number = self.samples_combo.currentData()
         if sample_number is not None:
             self._exec_command(f"{self.devname}.select({sample_number!r})")
 
+    @pyqtSlot()
+    def on_prev_btn_clicked(self):
+        self.samples_combo.setCurrentIndex(self.samples_combo.currentIndex() - 1)
+
+    @pyqtSlot()
     def on_next_btn_clicked(self):
         self.samples_combo.setCurrentIndex(self.samples_combo.currentIndex() + 1)
 
+    @pyqtSlot()
     def on_clear_btn_clicked(self):
         dev = self.devname
         self._exec_command(
