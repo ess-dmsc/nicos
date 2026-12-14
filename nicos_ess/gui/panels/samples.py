@@ -116,7 +116,10 @@ class SamplePanel(PanelBase):
             return
         index = self.list.currentItem().data(Qt.ItemDataRole.UserRole)
         name = self.pending_samples[index]["samplename"]
-        self.pending_samples[index] = {"samplename": name, "metadata": self._get_table_data()}
+        self.pending_samples[index] = {
+            "samplename": name,
+            "metadata": self._get_table_data(),
+        }
         self._update_reminder_label()
 
     def _new_sample_btn_clicked(self):
