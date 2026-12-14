@@ -38,11 +38,11 @@ class Scrolled(QWidget, SetupDepPanelMixin):
         self.log = NicosLogger(self.logger_name)
         self.log.parent = topwindow.log
         scroll = QScrollArea()
-        layout = self.layout_type(parent)
+        layout = QVBoxLayout(parent)
         layout.addWidget(scroll)
 
         container = QWidget(self)
-        sub_layout = self.layout_type(container)
+        sub_layout = QVBoxLayout(container)
 
         SetupDepPanelMixin.__init__(self, window.client, item.options)
         for subitem in item.children:
@@ -52,13 +52,3 @@ class Scrolled(QWidget, SetupDepPanelMixin):
         scroll.setWidget(container)
         scroll.setWidgetResizable(True)
         self.setLayout(layout)
-
-
-class VerticalScrolled(Scrolled):
-    layout_type = QVBoxLayout
-    logger_name = "VerticalScrolled"
-
-
-class HorizontalScrolled(Scrolled):
-    layout_type = QHBoxLayout
-    logger_name = "HorizontalScrolled"

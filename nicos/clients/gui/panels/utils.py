@@ -24,14 +24,14 @@
 
 """Support for "auxiliary" windows containing panels."""
 
-from nicos.clients.gui.config import docked, hbox, hsplit, panel, tabbed, vbox, vsplit, vscroll, hscroll
+from nicos.clients.gui.config import docked, hbox, hsplit, panel, tabbed, vbox, vsplit, scroll
 from nicos.clients.gui.panels import Panel
 from nicos.clients.gui.panels.boxed import Boxed, HorizontalBoxed, VerticalBoxed
 from nicos.clients.gui.panels.splitter import HorizontalSplitter, VerticalSplitter
 from nicos.clients.gui.panels.tabwidget import TearOffTabWidget
 from nicos.guisupport.qt import QDockWidget, QSplitter, Qt, QTabWidget
 from nicos.utils import importString
-from nicos.clients.gui.panels.scrolled import VerticalScrolled, HorizontalScrolled
+from nicos.clients.gui.panels.scrolled import Scrolled
 
 
 def createPanel(item, window, menuwindow, topwindow, log):
@@ -149,10 +149,8 @@ def createWindowItem(item, window, menuwindow, topwindow, log):
         return createVerticalBoxed(item, window, menuwindow, topwindow, log)
     elif isinstance(item, hbox):
         return createHorizontalBoxed(item, window, menuwindow, topwindow, log)
-    elif isinstance(item, vscroll):
-        return VerticalScrolled(item, window, menuwindow, topwindow)
-    elif isinstance(item, hscroll):
-        return HorizontalScrolled(item, window, menuwindow, topwindow)
+    elif isinstance(item, scroll):
+        return Scrolled(item, window, menuwindow, topwindow)
 
 
 def showPanel(panel):
