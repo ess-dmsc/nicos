@@ -75,7 +75,7 @@ class SamplePanel(PanelBase):
         selected_row = self.list.currentRow()
         self.list.clear()
         for i, sample in enumerate(self.pending_samples):
-            item = QListWidgetItem(sample["samplename"])
+            item = QListWidgetItem(sample.get("samplename"))
             item.setData(Qt.ItemDataRole.UserRole, i)
             self.list.addItem(item)
         self._on_sample_selected()
