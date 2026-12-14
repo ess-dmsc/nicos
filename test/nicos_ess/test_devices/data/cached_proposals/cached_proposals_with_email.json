@@ -26,31 +26,38 @@
         "characteristics": {
           "uos_sample_id": {
             "human_name": "UOS Sample ID",
-            "value": 112
+            "value": 112,
+            "is_scientific_metadata": false
           },
           "uos_sample_lookup": {
             "human_name": "UOS Sample Lookup",
-            "value": "352814-1-112"
+            "value": "352814-1-112",
+            "is_scientific_metadata": false
           },
           "questionary_length": {
             "human_name": "Number of questions in Questionary",
-            "value": 3
+            "value": 3,
+            "is_scientific_metadata": false
           },
           "sample_esi_basis": {
             "human_name": "ESI label",
-            "value": "null"
+            "value": "null",
+            "is_scientific_metadata": false
           },
           "boolean_1602681963527": {
             "human_name": "Are there any Radioactive hazards associated with your sample?",
-            "value": "false"
+            "value": "false",
+            "is_scientific_metadata": false
           },
           "text_input_1603713145780": {
             "human_name": "Chemical formula",
-            "value": "\"$Na_3V_2(PO_4)_3$ \""
+            "value": "\"$Na_3V_2(PO_4)_3$ \"",
+            "is_scientific_metadata": true
           },
           "sample_hash": {
             "human_name": "Sample Hash",
-            "value": "aa82e80d811539b2e7c14d1ac77117e3"
+            "value": "aa82e80d811539b2e7c14d1ac77117e3",
+            "is_scientific_metadata": false
           }
         }
       },
@@ -60,30 +67,37 @@
         "characteristics": {
           "uos_sample_id": {
             "human_name": "UOS Sample ID",
+            "is_scientific_metadata": false,
             "value": 113
           },
           "uos_sample_lookup": {
             "human_name": "UOS Sample Lookup",
+            "is_scientific_metadata": false,
             "value": "352814-1-113"
           },
           "questionary_length": {
             "human_name": "Number of questions in Questionary",
+            "is_scientific_metadata": false,
             "value": 3
           },
           "sample_esi_basis": {
             "human_name": "ESI label",
+            "is_scientific_metadata": false,
             "value": "null"
           },
           "boolean_1602681963527": {
             "human_name": "Are there any Radioactive hazards associated with your sample?",
+            "is_scientific_metadata": false,
             "value": "true"
           },
           "text_input_1603713145780": {
             "human_name": "Chemical formula",
+            "is_scientific_metadata": true,
             "value": "\"$Na_3V_2(PO_4)_3$ \""
           },
           "sample_hash": {
             "human_name": "Sample Hash",
+            "is_scientific_metadata": false,
             "value": "aa0f2c2ad819b6e6e9b30543f700e372"
           }
         }
