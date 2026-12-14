@@ -1,8 +1,10 @@
 """ESS Experiment device."""
 
+import json
 import os
 import shutil
 import time
+from contextlib import suppress
 from os import path
 from pathlib import Path
 
@@ -236,6 +238,11 @@ class EssExperiment(Experiment):
             raise
 
     def _extract_samples(self, query_result):
+        def _convert_value(value):
+            with suppress(Exception):
+                return json.loads(value)
+            return value
+
         samples = []
         for sample in query_result.samples:
             samplename = sample.name
@@ -245,7 +252,7 @@ class EssExperiment(Experiment):
                     name = v.get("human_name")
                     value = v.get("value", "")
                     if name:
-                        metadata[name] = value
+                        metadata[name] = _convert_value(value)
 
             samples.append(
                 {
