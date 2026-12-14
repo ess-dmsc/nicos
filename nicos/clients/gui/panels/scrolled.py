@@ -17,7 +17,7 @@
 # 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #
 # Module authors:
-#   Michele Brambilla <michele.brambilla@psi.ch>
+#   Matt Clarke <matt.clarke@ess.eu>
 #
 # *****************************************************************************
 
@@ -37,15 +37,16 @@ class Scrolled(QWidget, SetupDepPanelMixin):
         QWidget.__init__(self, parent)
         self.log = NicosLogger(self.logger_name)
         self.log.parent = topwindow.log
-        scroll = QScrollArea()
-        layout = QGridLayout(parent)
-        layout.addWidget(scroll)
+        SetupDepPanelMixin.__init__(self, window.client, item.options)
 
         container = QWidget(self)
+        scroll = QScrollArea()
+        scroll.setWidget(container)
+        scroll.setWidgetResizable(True)
+        layout = QGridLayout(parent)
+        layout.addWidget(scroll)
         sub_layout = QGridLayout(container)
         sub_layout.setContentsMargins(0, 0, 0, 0)
-
-        SetupDepPanelMixin.__init__(self, window.client, item.options)
 
         if len(item.children) > 1:
             self.log.error("Scrolled can only contain one subitem, ignoring other items")
@@ -54,6 +55,5 @@ class Scrolled(QWidget, SetupDepPanelMixin):
             sub = createWindowItem(item.children[0], window, menuwindow, topwindow, self.log)
             if sub:
                 sub_layout.addWidget(sub)
-        scroll.setWidget(container)
-        scroll.setWidgetResizable(True)
+
         self.setLayout(layout)
