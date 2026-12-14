@@ -22,7 +22,14 @@
 # *****************************************************************************
 
 from nicos.clients.gui.panels.base import SetupDepPanelMixin
-from nicos.guisupport.qt import QHBoxLayout, QLayout, QVBoxLayout, QWidget,QScrollArea, QGridLayout
+from nicos.guisupport.qt import (
+    QGridLayout,
+    QHBoxLayout,
+    QLayout,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
 from nicos.utils.loggers import NicosLogger
 
 
@@ -49,10 +56,14 @@ class Scrolled(QWidget, SetupDepPanelMixin):
         sub_layout.setContentsMargins(0, 0, 0, 0)
 
         if len(item.children) > 1:
-            self.log.error("Scrolled can only contain one subitem, ignoring other items")
+            self.log.error(
+                "Scrolled can only contain one subitem, ignoring other items"
+            )
 
         if item.children:
-            sub = createWindowItem(item.children[0], window, menuwindow, topwindow, self.log)
+            sub = createWindowItem(
+                item.children[0], window, menuwindow, topwindow, self.log
+            )
             if sub:
                 sub_layout.addWidget(sub)
 
