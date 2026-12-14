@@ -125,6 +125,24 @@ class menu(tuple):
         self.items = self[1]
 
 
+class vscroll(tuple):
+    def __new__(cls, *children, **options):
+        return tuple.__new__(cls, (children, options))
+
+    def __init__(self, *args, **kw):  # pylint: disable=super-init-not-called
+        self.children = self[0]
+        self.options = self[1]
+
+
+class hscroll(tuple):
+    def __new__(cls, *children, **options):
+        return tuple.__new__(cls, (children, options))
+
+    def __init__(self, *args, **kw):  # pylint: disable=super-init-not-called
+        self.children = self[0]
+        self.options = self[1]
+
+
 class gui_config:
     def __init__(self, main_window, windows, tools, name, options):
         self.main_window = main_window
@@ -175,6 +193,8 @@ def prepareGuiNamespace():
     ns["options"] = {}
     ns["hbox"] = hbox
     ns["vbox"] = vbox
+    ns["hscroll"] = hscroll
+    ns["vscroll"] = vscroll
     return ns
 
 
