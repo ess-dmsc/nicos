@@ -52,9 +52,11 @@ main_window = vbox(
                         ),
                         (
                             "Rheometer Setup",
-                            panel(
-                                "nicos_ess.gui.panels.rheometer.RheometerPanel",
-                                rheometer="rheometer",
+                            scroll(
+                                panel(
+                                    "nicos_ess.gui.panels.rheometer.RheometerPanel",
+                                    rheometer="rheometer",
+                                ),
                             ),
                         ),
                     ),
