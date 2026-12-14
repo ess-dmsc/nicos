@@ -86,8 +86,9 @@ class SamplePanel(PanelBase):
 
         sample = data.pop("samplename")
         self.txt_sample_name.setText(str(sample))
-        for i, (key, value) in enumerate(data.items()):
-            self.table.setItem(i, 0, QTableWidgetItem(str(key)))
+
+        for i, (key, value) in enumerate(data.get("metadata", {}).items()):
+            self.table.setItem(i, 0, QTableWidgetItem(key))
             self.table.setItem(i, 1, QTableWidgetItem(str(value)))
 
     def _on_sample_selected(self):
@@ -115,7 +116,7 @@ class SamplePanel(PanelBase):
             return
         index = self.list.currentItem().data(Qt.ItemDataRole.UserRole)
         name = self.pending_samples[index]["samplename"]
-        self.pending_samples[index] = {"samplename": name, **self._get_table_data()}
+        self.pending_samples[index] = {"samplename": name, "metadata": self._get_table_data()}
         self._update_reminder_label()
 
     def _new_sample_btn_clicked(self):

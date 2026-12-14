@@ -1,4 +1,4 @@
-from nicos.core import Param
+from nicos.core import Param, anytype, dictof
 from nicos.core.params import Override
 from nicos.devices.sample import Sample
 
@@ -9,16 +9,12 @@ class EssSample(Sample):
     """
 
     parameters = {
-        "formula": Param("formula", type=str, settable=True, category="sample"),
-        "number_of": Param("number_of", type=int, settable=True, category="sample"),
-        "mass_volume": Param("mass/volume", type=str, settable=True, category="sample"),
-        "density": Param("density", type=str, settable=True, category="sample"),
-        "temperature": Param("temperature", type=str, settable=True, category="sample"),
-        "electric_field": Param(
-            "electric field", type=str, settable=True, category="sample"
-        ),
-        "magnetic_field": Param(
-            "magnetic field", type=str, settable=True, category="sample"
+        "metadata": Param(
+            "sample metadata",
+            type=dictof(str, anytype),
+            settable=True,
+            category="sample",
+            default={},
         ),
     }
 
@@ -30,3 +26,9 @@ class EssSample(Sample):
         self.clear()
         for idx, sample in samples.items():
             self.set(idx, sample)
+
+    def _applyParams(self, number, parameters):
+        self.samplenumber = number
+        self.samplename = parameters["samplename"]
+        self._setROParam("target", self.samplename)
+        self.metadata = parameters.get("metadata", {})
