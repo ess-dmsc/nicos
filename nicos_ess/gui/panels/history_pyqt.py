@@ -65,6 +65,7 @@ class View(QObject):
         hist_totime = self.totime or currenttime() + 60
         queried = {}
         items = list(zip(keys, exprs, descs, strict=True))
+        self.minilog = []  # feature of upstream class unused by us
         if self.fromtime is not None:
             text = "Querying history..."
             items = (

@@ -209,6 +209,7 @@ class View(QObject):
             self.timer.start()
 
         self.timeSeriesUpdate.connect(self.on_timeSeriesUpdate)
+        self.minilog = []  # feature of upstream class unused by us
 
     def _generate_history_from_device(self, key):
         dev, k = key.split("/")
