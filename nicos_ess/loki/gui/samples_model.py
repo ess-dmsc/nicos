@@ -65,8 +65,12 @@ class SamplesTableModel(TableModel):
                         f"{sample_names[name]}"
                     )
                 sample_names[name] = pos
-                details = {self.columns.get(k, k): v for k, v in sample.items()}
+                details = {}
+                details["metadata"] = {
+                    self.columns.get(k, k): v for k, v in sample.items() if k != "Name"
+                }
                 details["position"] = pos
+                details["samplename"] = name
                 samples.append((index, details))
         return samples
 
@@ -80,7 +84,12 @@ class SamplesTableModel(TableModel):
         with contextlib.suppress(Exception):
             raw_data = [{} for _ in self.positions]
             for sample in samples:
-                data = {k: sample[v] for k, v in self.columns.items() if v in sample}
+                # Extract relevant information from sample metadata
+                metadata = sample.get("metadata", {})
+                data = {
+                    k: metadata[v] for k, v in self.columns.items() if v in metadata
+                }
+                data["Name"] = sample.get("samplename", "")
                 if data and sample["position"] in self.positions:
                     raw_data[self.positions.index(sample["position"])] = data
             while len(raw_data) < len(self.positions):
