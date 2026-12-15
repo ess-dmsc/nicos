@@ -104,10 +104,13 @@ class SamplePanel(PanelBase):
         self.ignore_table_changes = False
 
     def on_sample_name_changed(self, text):
+        name = text.strip()
+        if not name:
+            return  # an empty name is not saved, the sample keeps its last name
         selected_item = self.list.selectedItems()[0]
-        selected_item.setText(text)
+        selected_item.setText(name)
         index = selected_item.data(Qt.ItemDataRole.UserRole)
-        self.pending_samples[index]["samplename"] = text
+        self.pending_samples[index]["samplename"] = name
         self._update_reminder_label()
 
     def on_table_item_changed(self, item):
@@ -150,7 +153,8 @@ class SamplePanel(PanelBase):
 
     def _has_duplicate_property_names(self):
         cells = [self.table.item(row, 0) for row in range(self.table.rowCount())]
-        names = [cell.text() for cell in cells if cell is not None]
+        names = [cell.text().strip() for cell in cells if cell is not None]
+        names = [name for name in names if name]  # empty ones are not saved
         return len(names) != len(set(names))
 
     def _get_table_data(self):
@@ -158,10 +162,11 @@ class SamplePanel(PanelBase):
         for row in range(self.table.rowCount()):
             if self.table.item(row, 0) is None:
                 continue
-            key = self.table.item(row, 0).text()
+            key = self.table.item(row, 0).text().strip()
             val_item = self.table.item(row, 1)
-            val = val_item.text() if val_item else ""
-            table_data[key] = val
+            val = val_item.text().strip() if val_item else ""
+            if key:
+                table_data[key] = val
         return table_data
 
     def _discard_changes_btn_clicked(self):
