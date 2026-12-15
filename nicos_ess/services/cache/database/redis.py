@@ -284,7 +284,7 @@ class RedisCacheDatabase(CacheDatabase):
         return entry
 
     def _flush(self, keys: list[str], raws: list[dict[str, str]]):
-        for k, h in zip(keys, raws):
+        for k, h in zip(keys, raws, strict=False):
             entry = self._entry_from_hash(h)
             if not entry:
                 continue
@@ -427,7 +427,7 @@ class RedisCacheDatabase(CacheDatabase):
         if kind == "scalar":
             return values[0]
         if kind == "dict":
-            return dict(zip(layout[1], values))
+            return dict(zip(layout[1], values, strict=False))
         return tuple(values) if kind == "tuple" else values
 
     def _query_native_history(
@@ -440,7 +440,7 @@ class RedisCacheDatabase(CacheDatabase):
             *self._native_range_options(layout[0], subkey, from_ms, interval),
         )
         entries = []
-        for samples in zip(*ranges):
+        for samples in zip(*ranges, strict=False):
             timestamps = {int(sample[0]) for sample in samples}
             if len(timestamps) != 1:
                 continue
@@ -570,7 +570,9 @@ class RedisCacheDatabase(CacheDatabase):
             )
             return
 
-        for key, value in zip(self._history_keys(redis_key, layout), components):
+        for key, value in zip(
+            self._history_keys(redis_key, layout), components, strict=False
+        ):
             self._add_timeseries(key, ts, value, target=target)
 
     def _is_native_number(self, value):
