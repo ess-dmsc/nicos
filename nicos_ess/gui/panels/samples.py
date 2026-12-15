@@ -1,9 +1,45 @@
 from copy import deepcopy
 
 from nicos.clients.gui.utils import loadUi
-from nicos.guisupport.qt import QEvent, QListWidgetItem, Qt, QTableWidgetItem
+from nicos.guisupport.qt import (
+    QComboBox,
+    QEvent,
+    QHeaderView,
+    QListWidgetItem,
+    QPalette,
+    QStyledItemDelegate,
+    Qt,
+    QTableWidgetItem,
+)
 from nicos.utils import findResource
 from nicos_ess.gui.panels.panel import PanelBase
+
+UNITS = ["ug", "mg", "g", "kg", "uL", "mL", "L", "g/cm³", "K", "MPa", "T"]
+NO_UNIT = "no unit"
+
+
+class UnitDropdown(QStyledItemDelegate):
+    """Shows the unit as plain text; a dropdown only appears while editing."""
+
+    # how the cell looks when not being edited
+    def initStyleOption(self, option, index):
+        QStyledItemDelegate.initStyleOption(self, option, index)
+        option.displayAlignment = Qt.AlignmentFlag.AlignCenter
+        if not option.text and index.siblingAtColumn(0).data():
+            option.text = NO_UNIT
+            option.palette.setColor(QPalette.ColorRole.Text, Qt.GlobalColor.gray)
+
+    # builds the dropdown when editing starts
+    def createEditor(self, parent, option, index):
+        editor = QComboBox(parent)
+        editor.setFrame(False)
+        editor.addItems([NO_UNIT, *UNITS])
+        return editor
+
+    # writes the picked unit into the cell
+    def setModelData(self, editor, model, index):
+        unit = editor.currentText()
+        model.setData(index, "" if unit == NO_UNIT else unit)
 
 
 class SamplePanel(PanelBase):
@@ -99,9 +135,10 @@ class SamplePanel(PanelBase):
 
     def _populate_table(self, sample):
         self.txt_sample_name.setText(sample["samplename"])
-        for i, (key, value) in enumerate(sample["metadata"].items()):
+        for i, (key, entry) in enumerate(sample["metadata"].items()):
             self.table.setItem(i, 0, QTableWidgetItem(key))
-            self.table.setItem(i, 1, QTableWidgetItem(value))
+            self.table.setItem(i, 1, QTableWidgetItem(entry["value"]))
+            self.table.setItem(i, 2, QTableWidgetItem(entry["unit"]))
 
     def _on_sample_selected(self):
         self.ignore_table_changes = True
@@ -192,8 +229,10 @@ class SamplePanel(PanelBase):
             key = self.table.item(row, 0).text().strip()
             val_item = self.table.item(row, 1)
             val = val_item.text().strip() if val_item else ""
+            unit_item = self.table.item(row, 2)
+            unit = unit_item.text() if unit_item else ""
             if key:
-                metadata[key] = val
+                metadata[key] = {"value": val, "unit": unit}
         return metadata
 
     def _discard_changes_btn_clicked(self):
@@ -212,6 +251,11 @@ class SamplePanel(PanelBase):
     def _build_ui(self):
         loadUi(self, findResource("nicos_ess/gui/panels/ui_files/samples.ui"))
         self.table.setColumnWidth(0, 200)
+        header = self.table.horizontalHeader()
+        header.setStretchLastSection(False)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        self.table.setColumnWidth(2, 100)
+        self.table.setItemDelegateForColumn(2, UnitDropdown(self.table))
         # todo: add this to the ESS stylesheet instead of inline here?
         self.table.setStyleSheet(
             "QHeaderView:disabled { background-color: #d4d8dc; color: #a0a0a9; }"
