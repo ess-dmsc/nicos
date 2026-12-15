@@ -224,11 +224,11 @@ class EpicsParameters(HasNexusConfig):
 
 def create_wrapper(timeout, use_pva):
     if use_pva:
-        from nicos.devices.epics.pva.p4p import P4pWrapper
+        from nicos_ess.devices.epics.pva.p4p import P4pWrapper
 
         return P4pWrapper(timeout)
     else:
-        from nicos.devices.epics.pva.caproto import CaprotoWrapper
+        from nicos_ess.devices.epics.pva.caproto import CaprotoWrapper
 
         return CaprotoWrapper(timeout)
 

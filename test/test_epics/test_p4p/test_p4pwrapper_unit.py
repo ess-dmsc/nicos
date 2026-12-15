@@ -10,8 +10,8 @@ from p4p.client.raw import Context as RawContext
 from p4p.client.thread import Context, RemoteError
 
 from nicos.core import CommunicationError, status
-from nicos.devices.epics.pva.p4p import P4pWrapper, pvget, pvput
 from nicos.devices.epics.status import SEVERITY_TO_STATUS
+from nicos_ess.devices.epics.pva.p4p import P4pWrapper, pvget, pvput
 from test.test_epics.test_p4p.utils.p4p_doubles import (
     CallSpy,
     FakeContext,
@@ -34,7 +34,7 @@ def test_pvget_uses_global_context_and_returns_value(monkeypatch):
     fake_context = FakeContext()
     fake_context.set_get_result("PV:GLOBAL", {"value": 123})
 
-    from nicos.devices.epics.pva import p4p as p4p_mod
+    from nicos_ess.devices.epics.pva import p4p as p4p_mod
 
     monkeypatch.setattr(p4p_mod, "_CONTEXT", fake_context)
 
@@ -45,7 +45,7 @@ def test_pvget_uses_global_context_and_returns_value(monkeypatch):
 def test_pvput_uses_global_context_with_expected_flags(monkeypatch):
     fake_context = FakeContext()
 
-    from nicos.devices.epics.pva import p4p as p4p_mod
+    from nicos_ess.devices.epics.pva import p4p as p4p_mod
 
     monkeypatch.setattr(p4p_mod, "_CONTEXT", fake_context)
 
@@ -465,7 +465,7 @@ def test_cancelled_disconnect_is_suppressed_but_state_is_updated(
 ):
     # This test uses the Cancelled class imported by the module under test.
     # We avoid relying on its constructor signature.
-    from nicos.devices.epics.pva import p4p as p4p_mod
+    from nicos_ess.devices.epics.pva import p4p as p4p_mod
 
     def make_cancelled():
         try:

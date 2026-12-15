@@ -42,8 +42,8 @@ from test.nicos_ess.test_devices.doubles.epics_pva_backend import (
 )
 
 WRAPPER_CLASS_FILES = {
-    "P4pWrapper": Path("nicos/devices/epics/pva/p4p.py"),
-    "CaprotoWrapper": Path("nicos/devices/epics/pva/caproto.py"),
+    "P4pWrapper": Path("nicos_ess/devices/epics/pva/p4p.py"),
+    "CaprotoWrapper": Path("nicos_ess/devices/epics/pva/caproto.py"),
 }
 
 COMMON_WRAPPER_METHODS = [
