@@ -146,7 +146,7 @@ class gui_config:
         """Return True if the config contains a panel with the given class."""
         if isinstance(config, window):
             return self._has_panel(config.contents, panel_classes)
-        elif isinstance(config, (hsplit, vsplit, hbox, vbox)):
+        elif isinstance(config, (hsplit, vsplit, hbox, vbox, scroll)):
             for child in config.children:
                 if self._has_panel(child, panel_classes):
                     return True
