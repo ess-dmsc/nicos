@@ -59,7 +59,7 @@ main_window = vbox(
                                         hasinput=False,
                                     ),
                                 ),
-                            )
+                            ),
                         ),
                         (
                             "Choppers",
