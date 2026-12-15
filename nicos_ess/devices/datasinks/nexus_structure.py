@@ -397,7 +397,7 @@ class NexusStructureJsonFile(NexusStructureProvider):
             )
         else:
             sample_name = metainfo.get(("Sample", "samplename"), [None])[0]
-        if sample_name in [None, ""]:
+        if not sample_name:
             self.log.warning("Running filewriter without a sample")
 
         sample_info = self._get_sample_info(all_samples, sample_name)
