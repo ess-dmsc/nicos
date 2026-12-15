@@ -303,7 +303,7 @@ def test_exp_panel_tuple_eval_contract_matches_production_source(fake_daemon):
     ]
 
     assert ast.literal_eval(eval_calls[0].args[0]) == EXP_PANEL_PROPOSAL_EVAL
-    assert fake_daemon.evals[EXP_PANEL_PROPOSAL_EVAL] == ("", "", [], [], "abort")
+    assert fake_daemon.evals[EXP_PANEL_PROPOSAL_EVAL] == ("", "", [], [])
 
 
 def test_unknown_eval_returns_none_and_is_recorded(
