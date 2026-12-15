@@ -85,7 +85,6 @@ __all__ = [
     "adjust",
     "version",
     "history",
-    "home",
     "limits",
     "resetlimits",
     "reference",
@@ -1177,15 +1176,6 @@ def reference(dev, *args):
         return
     newpos = dev.reference(*args)
     dev.log.info("homing complete, position is now %s", dev.format(newpos, unit=True))
-
-
-@usercommand
-@spmsyntax(Dev(CanReference))
-def home(dev, *args):
-    """Home the device if possible. This is equal to performing a reference drive of
-    the device.
-    """
-    reference(dev, *args)
 
 
 @usercommand
