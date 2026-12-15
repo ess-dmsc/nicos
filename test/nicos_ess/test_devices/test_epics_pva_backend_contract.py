@@ -86,11 +86,12 @@ def _signature_spec_from_ast(method_node):
 
     return {
         "positional": tuple(
-            (arg.arg, default is not None) for arg, default in zip(positional, defaults)
+            (arg.arg, default is not None)
+            for arg, default in zip(positional, defaults, strict=False)
         ),
         "kwonly": tuple(
             (arg.arg, default is not None)
-            for arg, default in zip(args.kwonlyargs, args.kw_defaults)
+            for arg, default in zip(args.kwonlyargs, args.kw_defaults, strict=False)
         ),
         "vararg": args.vararg.arg if args.vararg else None,
         "kwarg": args.kwarg.arg if args.kwarg else None,

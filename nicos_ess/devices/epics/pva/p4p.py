@@ -158,7 +158,7 @@ class P4pWrapper:
         names = list(pvs)
         results = self._context.get(names, timeout=self._timeout, throw=False)
         readings = {}
-        for pvname, result in zip(names, results):
+        for pvname, result in zip(names, results, strict=False):
             if isinstance(result, Exception):
                 raise CommunicationError(
                     f"error reading PV {pvname}: {str(result) or 'timed out'}"
