@@ -21,7 +21,7 @@
 #
 # *****************************************************************************
 
-from nicos.devices.epics.pva.epics_devices import (
+from nicos_ess.devices.epics.old_pva.epics_devices import (
     EpicsAnalogMoveable,
     EpicsBoolMoveable,
     EpicsBoolReadable,

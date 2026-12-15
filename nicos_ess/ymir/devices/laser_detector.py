@@ -5,8 +5,8 @@ from nicos.core import Param, Value, multiStatus, status, tupleof
 from nicos.core.constants import LIVE
 from nicos.core.device import Measurable, Readable
 from nicos.core.params import Attach
-from nicos.devices.epics.pva import EpicsReadable
 from nicos.utils import createThread
+from nicos_ess.devices.epics.old_pva import EpicsReadable
 
 
 class TimingStatusDevice(EpicsReadable):

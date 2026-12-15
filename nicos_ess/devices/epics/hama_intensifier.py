@@ -1,7 +1,7 @@
 from enum import Enum
 
 from nicos.core import Attach, Moveable, Param, Readable, oneof, status
-from nicos.devices.epics.pva import EpicsMappedMoveable
+from nicos_ess.devices.epics.old_pva import EpicsMappedMoveable
 
 
 class AcqMode(Enum):

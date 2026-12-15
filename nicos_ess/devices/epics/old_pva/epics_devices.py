@@ -110,11 +110,11 @@ class EpicsDevice(DeviceMixinBase):
         self._pvs = {}
 
         if self.pva:
-            from nicos.devices.epics.pva.p4p import P4pWrapper
+            from nicos_ess.devices.epics.pva.p4p import P4pWrapper
 
             self._epics_wrapper = P4pWrapper(self.epicstimeout)
         else:
-            from nicos.devices.epics.pva.caproto import CaprotoWrapper
+            from nicos_ess.devices.epics.pva.caproto import CaprotoWrapper
 
             self._epics_wrapper = CaprotoWrapper(self.epicstimeout)
 

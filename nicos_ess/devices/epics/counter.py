@@ -1,8 +1,8 @@
 from collections.abc import Iterable
 
 from nicos.core import Override, Param, Value, oneof, status
-from nicos.devices.epics.pva import EpicsReadable
 from nicos.devices.generic import CounterChannelMixin, PassiveChannel
+from nicos_ess.devices.epics.old_pva import EpicsReadable
 
 
 class EpicsCounter(CounterChannelMixin, EpicsReadable, PassiveChannel):

@@ -1,5 +1,5 @@
 from nicos.core import Param, pvname, status
-from nicos.devices.epics.pva import EpicsReadable
+from nicos_ess.devices.epics.old_pva import EpicsReadable
 
 error_bits = {
     "underrange": 0x1,

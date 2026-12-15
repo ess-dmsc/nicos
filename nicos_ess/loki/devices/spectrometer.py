@@ -21,10 +21,10 @@ from nicos.core import (
     pvname,
     status,
 )
-from nicos.devices.epics.pva import EpicsDevice
 from nicos.devices.epics.status import SEVERITY_TO_STATUS, STAT_TO_STATUS
 from nicos.devices.generic import Detector, PassiveChannel
 from nicos.utils import byteBuffer
+from nicos_ess.devices.epics.old_pva import EpicsDevice
 
 
 class OceanInsightSpectrometer(EpicsDevice, PassiveChannel):
