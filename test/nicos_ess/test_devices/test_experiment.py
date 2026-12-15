@@ -84,14 +84,12 @@ class TestEssExperiment:
                 "temperature": "0",
                 "electric_field": "0",
                 "magnetic_field": "0",
-                "sampledescription": "",
             },
             {
                 "samplename": "cathode coin cell (Discharged)",
                 "temperature": "0",
                 "electric_field": "0",
                 "magnetic_field": "0",
-                "sampledescription": "",
             },
         ]
 
