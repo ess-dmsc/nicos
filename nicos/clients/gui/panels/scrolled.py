@@ -24,10 +24,7 @@
 from nicos.clients.gui.panels.base import SetupDepPanelMixin
 from nicos.guisupport.qt import (
     QGridLayout,
-    QHBoxLayout,
-    QLayout,
     QScrollArea,
-    QVBoxLayout,
     QWidget,
 )
 from nicos.utils.loggers import NicosLogger
@@ -35,7 +32,6 @@ from nicos.utils.loggers import NicosLogger
 
 class Scrolled(QWidget, SetupDepPanelMixin):
     setWidgetVisible = SetupDepPanelMixin.setWidgetVisible
-    layout_type = QLayout
     logger_name = "Scrolled"
 
     def __init__(self, item, window, menuwindow, topwindow, parent=None):
@@ -46,7 +42,7 @@ class Scrolled(QWidget, SetupDepPanelMixin):
         self.log.parent = topwindow.log
         SetupDepPanelMixin.__init__(self, window.client, item.options)
 
-        container = QWidget(self)
+        container = QWidget()
         scroll = QScrollArea()
         scroll.setWidget(container)
         scroll.setWidgetResizable(True)
