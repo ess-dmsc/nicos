@@ -73,7 +73,7 @@ class DashboardItem:
         "name": "sample",
         "location": "row_2",
         "label": "     Sample",
-        "data_source": "session.experiment.sample.samplename or 'None'",
+        "data_source": "session.experiment.sample.samplename or ''",
         "stringify": False,
     }
 

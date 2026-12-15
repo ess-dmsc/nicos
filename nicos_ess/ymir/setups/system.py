@@ -133,7 +133,7 @@ devices = dict(
     NexusStructure_Basic=device(
         "nicos_ess.devices.datasinks.nexus_structure.NexusStructureJsonFile",
         description="Provides the NeXus structure",
-        nexus_config_path="nicos_ess/ymir/nexus/ymir_nexus.json",
+        nexus_config_path="nexus-json-templates/ymir/ymir-dynamic.json",
         instrument_name="ymir",
         visibility=(),
     ),
