@@ -3,7 +3,7 @@ group = "special"
 
 devices = dict(
     DB=device(
-        "nicos.services.cache.database.RedisCacheDatabase",
+        "nicos_ess.services.cache.database.RedisCacheDatabase",
         # "nicos.services.cache.database.FlatfileCacheDatabase",
         # storepath="/opt/nicos-data/cache",
         loglevel="info",

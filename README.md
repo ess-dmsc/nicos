@@ -189,7 +189,7 @@ DB=device(
 For Redis-based caching, `RedisCacheDatabase`, configure as follows:
 ```python
 DB=device(
-    "nicos.services.cache.database.RedisCacheDatabase",
+    "nicos_ess.services.cache.database.RedisCacheDatabase",
     historydays=14,
     # Flat numeric tuples, lists and dictionaries up to this size use native
     # RedisTimeSeries component series.

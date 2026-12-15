@@ -4,11 +4,11 @@ import time
 from unittest.mock import MagicMock
 
 import pytest
+from nicos_ess.services.cache.database import RedisCacheDatabase
 
 from nicos.protocols.cache import cache_dump, cache_load
-from nicos.services.cache.database import RedisCacheDatabase
-from nicos.services.cache.endpoints.redis_client import RedisClient, RedisError
 from nicos.services.cache.entry import CacheEntry
+from nicos_ess.services.cache.endpoints.redis_client import RedisClient, RedisError
 
 
 class RedisClientStub(RedisClient):

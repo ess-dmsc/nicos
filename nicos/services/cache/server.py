@@ -65,7 +65,6 @@ from nicos.services.cache.database import (
     FlatfileCacheDatabase,
     MemoryCacheDatabase,
     MemoryCacheDatabaseWithHistory,
-    RedisCacheDatabase,
 )
 from nicos.utils import closeSocket, createThread, getSysInfo, loggers, parseHostPort
 
@@ -134,7 +133,7 @@ class CacheWorker:
             while True:
                 try:
                     self.sock.sendall(data.encode())
-                except socket.timeout:
+                except TimeoutError:
                     self.log.warning("send timed out, shutting down")
                     self.closedown()
                 except BlockingIOError:

@@ -10,8 +10,8 @@ from collections.abc import Iterable
 from nicos.core import Param, floatrange, intrange, none_or
 from nicos.protocols.cache import cache_load
 from nicos.services.cache.database.base import CacheDatabase
-from nicos.services.cache.endpoints.redis_client import RedisClient
 from nicos.services.cache.entry import CacheEntry
+from nicos_ess.services.cache.endpoints.redis_client import RedisClient
 
 KeyTuple = tuple[str, str]
 

@@ -5,7 +5,7 @@
 import pytest
 import redis
 
-from nicos.services.cache.endpoints.redis_client import RedisClient
+from nicos_ess.services.cache.endpoints.redis_client import RedisClient
 from test.test_redis.test_redis import RedisClientStub
 
 

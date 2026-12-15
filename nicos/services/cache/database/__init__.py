@@ -27,4 +27,3 @@ from nicos.services.cache.database.memory import (
     MemoryCacheDatabase,
     MemoryCacheDatabaseWithHistory,
 )
-from nicos.services.cache.database.redis import RedisCacheDatabase
