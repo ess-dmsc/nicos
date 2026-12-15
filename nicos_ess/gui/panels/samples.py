@@ -40,6 +40,10 @@ class SamplePanel(PanelBase):
         self.set_sample_data(self.client.eval("session.experiment.get_samples()"))
         self.update_list_widget_data()
 
+    def on_client_disconnected(self):
+        self.list.clear()
+        PanelBase.on_client_disconnected(self)
+
     def has_changes(self):
         return self.pending_samples != self.applied_samples
 
