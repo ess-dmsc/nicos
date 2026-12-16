@@ -61,7 +61,7 @@ def test_discard_changes_resets_sample_properties(panel):
 def test_discard_changes_resets_sample_name(panel):
     panel.list.setCurrentRow(0)
     panel.txt_sample_name.textEdited.emit("new_name")
-    assert panel.list.item(0).text() == "new_name"
+    assert panel.list.item(0).text() == "new_name *"
 
     panel.btn_discard_changes.click()
 

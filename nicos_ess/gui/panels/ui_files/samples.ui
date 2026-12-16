@@ -227,7 +227,7 @@
        <item>
         <widget class="QLabel" name="apply_reminder_label">
          <property name="styleSheet">
-          <string notr="true">color: red; font-weight: bold;</string>
+          <string notr="true">color: red; font-weight: bold; font-style: italic;</string>
          </property>
          <property name="text">
           <string>Warning label</string>

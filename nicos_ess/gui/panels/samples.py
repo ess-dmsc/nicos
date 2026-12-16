@@ -44,24 +44,22 @@ class SamplePanel(PanelBase):
         return self.pending_samples != self.applied_samples
 
     def _update_unsaved_marks(self):
-        # grey italic in the list for samples that are new or changed
+        # italic with an asterisk in the list for samples that are new or changed
         for row in range(self.list.count()):
             item = self.list.item(row)
             sample = self.pending_samples[item.data(Qt.ItemDataRole.UserRole)]
-            if sample in self.applied_samples:
-                item.setData(Qt.ItemDataRole.FontRole, None)
-                item.setData(Qt.ItemDataRole.ForegroundRole, None)
-            else:
-                font = item.font()
-                font.setItalic(True)
-                item.setFont(font)
-                item.setForeground(Qt.GlobalColor.gray)
+            name = sample["samplename"]
+            unsaved = sample not in self.applied_samples
+            item.setText(f"{name} *" if unsaved else name)
+            font = item.font()
+            font.setItalic(unsaved)
+            item.setFont(font)
 
     def _update_reminder_label(self):
         self._update_unsaved_marks()
         if self.has_changes():
             self.apply_reminder_label.setText(
-                "Changes to the samples have not been applied!"
+                "* Changes to the samples have not been applied!"
             )
             self.btn_apply_changes.setHidden(False)
             self.btn_discard_changes.setHidden(False)
