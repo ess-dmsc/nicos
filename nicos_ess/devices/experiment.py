@@ -238,14 +238,16 @@ class EssExperiment(Experiment):
     def _extract_samples(self, query_result):
         samples = []
         for sample in query_result.samples:
-            samples.append(
-                {
-                    "samplename": sample.name,
-                    "temperature": "0",
-                    "electric_field": "0",
-                    "magnetic_field": "0",
-                }
-            )
+            sample_info = {
+                "samplename": sample.name,
+            }
+            for v in sample.characteristics.values():
+                if v.get("is_scientific_metadata", False):
+                    name = v.get("human_name")
+                    value = v.get("value", "")
+                    if name:
+                        sample_info[name] = value
+            samples.append(sample_info)
         return samples
 
     def _extract_users(self, proposal):
@@ -261,8 +263,8 @@ class EssExperiment(Experiment):
         return users
 
     def _user_from_cache(self, user):
-        name = f"{user.firstname} {user.lastname}"
-        return self._create_user(name, user.email, user.organisation, user.fed_id)
+        name = f"{user[0]} {user[1]}"
+        return self._create_user(name, user[4], user[3], user[2])
 
     def _create_user(self, name, email, affiliation, fed_id):
         return {
