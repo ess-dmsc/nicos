@@ -85,7 +85,7 @@ class NicosClient:
         self.last_reqid = None
         self.viewonly = True
         self.user_level = None
-        self.user_name = None
+        self.user_data = {}
         self.last_action_at = 0
 
         self.transport = ClientTransport()
@@ -173,7 +173,7 @@ class NicosClient:
             self._close()
             return
         self.user_level = response["user_level"]
-        self.user_name = response["user_name"]
+        self.user_data = response["user_data"]
 
         if eventmask:
             self.tell("eventmask", eventmask)

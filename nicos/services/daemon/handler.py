@@ -233,7 +233,7 @@ class ConnectionHandler:
         self.send_ok_reply(
             dict(
                 user_level=self.user.level,
-                user_name=self.user.name,
+                user_data=self.user.data,
             )
         )
 

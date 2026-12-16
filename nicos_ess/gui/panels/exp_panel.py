@@ -291,7 +291,7 @@ class ExpPanel(PanelBase):
     def on_queryDBButton_clicked(self):
         try:
             kwds = {
-                "fed_id": self.parentwindow.client.user_name,
+                "fed_id": self.parentwindow.client.user_data.get("name", ""),
                 "admin": self.parentwindow.client.user_level == ADMIN,
             }
             result = self.client.eval(

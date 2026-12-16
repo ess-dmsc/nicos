@@ -230,8 +230,8 @@ class Dashboard(Panel):
             # propagate info to all components
             self.client.signal("initstatus", initstatus)
 
-        username = str(self.client.user_name).upper()
-        self.userLabel.setText(f"{username}   ")
+        display_name = self.client.user_data.get("display_name")
+        self.userLabel.setText(f"{display_name}   ")
         self.emergency_button.setEnabled(not self.client.viewonly)
         self.login_button.setText("Sign out")
         self.login_button.setIcon(get_icon("logout_white-24px.svg"))

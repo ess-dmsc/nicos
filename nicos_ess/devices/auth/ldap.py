@@ -1,4 +1,5 @@
 import ldap3
+from contextlib import suppress
 
 from nicos.core import GUEST, USER, Override, Param, User, listof
 from nicos.services.daemon.auth import AuthenticationError
@@ -46,7 +47,11 @@ class Authenticator(LDAPAuthenticator):
         user_level = self._check_explicit_rights(username, GUEST)
         user_level = self._check_group_rights(department, user_level)
 
-        return User(username, user_level)
+        data = {"name": username}
+        with suppress(Exception):
+            data["display_name"] = user_entry.displayName.value
+
+        return User(username, user_level, data)
 
     def _check_group_rights(self, group, user_level):
         if group in self.grouproles:
@@ -109,7 +114,10 @@ class Authenticator(LDAPAuthenticator):
         for ou in self.org_units:
             conn.search(ou, f"(extensionAttribute7={user_id})", attributes=["*"])
             if len(conn.entries) > 0:
-                return User(conn.entries[0].sAMAccountName.value, USER)
+                data = {"name": conn.entries[0].sAMAccountName.value}
+                with suppress(Exception):
+                    data["display_name"] = conn.entries[0].displayName.value
+                return User(conn.entries[0].sAMAccountName.value, USER, data)
         raise AuthenticationError(
             "User could not be determined from card. Please enter credentials manually."
         )
