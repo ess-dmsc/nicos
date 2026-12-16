@@ -84,8 +84,6 @@ class ExpPanel(PanelBase):
         self._text_controls = (self.propTitle, self.proposalNum)
         self._tables = (self.contactsTable, self.userTable)
 
-        # When set, samples from a queried proposal are not sent to the daemon.
-        self.hide_samples = options.get("hide_sample", False)
         self._setup_warning_label()
         self.initialise_connection_status_listeners()
 
@@ -245,7 +243,7 @@ class ExpPanel(PanelBase):
         self.client.eval(f"{command}({args})")
 
     def _set_samples(self):
-        if self.hide_samples or self.new_settings.samples == self.old_settings.samples:
+        if self.new_settings.samples == self.old_settings.samples:
             return
 
         samples = {}
@@ -338,9 +336,8 @@ class ExpPanel(PanelBase):
         return proposals[sel]
 
     def _update_samples(self, samples):
-        if not self.hide_samples:
-            self.new_settings.samples = deepcopy(samples)
-            self._check_for_changes()
+        self.new_settings.samples = deepcopy(samples)
+        self._check_for_changes()
 
     @pyqtSlot(str)
     def on_proposalNum_textChanged(self, value):

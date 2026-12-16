@@ -3,7 +3,7 @@ main_window = vbox(
     tabbed(
         (
             "Experiment",
-            panel("nicos_ess.gui.panels.exp_panel.ExpPanel", hide_sample=True),
+            panel("nicos_ess.gui.panels.exp_panel.ExpPanel"),
         ),
         ("Samples", panel("nicos_ess.gui.panels.samples.SamplePanel")),
         ("Instrument Setup", panel("nicos_ess.gui.panels.setups.SetupsPanel")),
