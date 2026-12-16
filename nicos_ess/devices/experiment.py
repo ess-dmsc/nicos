@@ -238,8 +238,8 @@ class EssExperiment(Experiment):
     def _extract_samples(self, query_result):
         samples = []
         for sample in query_result.samples:
-            sample_info =  {
-                    "samplename": sample.name,
+            sample_info = {
+                "samplename": sample.name,
             }
             for v in sample.characteristics.values():
                 if v.get("is_scientific_metadata", False):
