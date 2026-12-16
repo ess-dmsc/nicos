@@ -45,7 +45,7 @@ class CardConnectionDialog(QDialog):
         self = cls(parent, connpresets)
         ret = self.exec()
         if ret != QDialog.DialogCode.Accepted:
-            return None, None, None, ""
+            return None, None, None, "", "", ""
         if self.user_id is None:
             return None
         try:
@@ -55,7 +55,7 @@ class CardConnectionDialog(QDialog):
             host = default_server
             port = DEFAULT_PORT
         new_data = ConnectionData(host, port, self.user_id, "")
-        return None, new_data, None, ""
+        return None, new_data, None, "", "", ""
 
     def __init__(self, parent, connpresets):
         QDialog.__init__(self, parent)
