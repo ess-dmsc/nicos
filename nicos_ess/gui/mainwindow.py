@@ -789,7 +789,7 @@ class MainWindow(DlgUtils, QMainWindow):
                 self, self.connpresets, self.default_server, self.default_user
             )
 
-        new_name, new_data, save, _ = ret
+        new_name, new_data, save, _, _, _ = ret
 
         if new_data is None:
             return

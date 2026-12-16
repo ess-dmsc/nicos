@@ -18,7 +18,7 @@ class ConnectionDialog(QDialog):
         self = cls(parent, connpresets, default_server, default_user)
         ret = self.exec()
         if ret != QDialog.DialogCode.Accepted:
-            return None, None, None, ""
+            return None, None, None, "", "", ""
         new_addr = self.txtServer.text().strip()
         try:
             host, port = new_addr.split(":")
