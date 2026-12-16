@@ -46,11 +46,8 @@ class QuickSamplePanel(Panel):
         self._update_buttons()
 
     def _update_buttons(self):
-        index = self.samples_combo.currentIndex()
         chosen = self.samples_combo.currentData()
         enabled = not self._viewonly
-        self.prev_btn.setEnabled(enabled and index > 0)
-        self.next_btn.setEnabled(enabled and index + 1 < self.samples_combo.count())
         self.set_btn.setEnabled(
             enabled and chosen is not None and chosen != self.current_sample_number
         )
@@ -64,7 +61,7 @@ class QuickSamplePanel(Panel):
             pending = self.samples_combo.currentData()
             self._set_samples(value)
             self._show_sample(self.current_sample_number)
-            if pending in self.samples:
+            if pending in self.samples and pending != self.current_sample_number:
                 self.samples_combo.setCurrentIndex(self.samples_combo.findData(pending))
         elif key == self._number_key:
             self._show_sample(value)
@@ -92,7 +89,8 @@ class QuickSamplePanel(Panel):
         refresh_widget(self.card)
         for label in (self.sample_number, self.sample_name):
             refresh_widget(label)
-        self.samples_combo.setCurrentIndex(self.samples_combo.findData(sample_number))
+        # empty box shows the "Change sample…" placeholder
+        self.samples_combo.setCurrentIndex(-1)
         self._update_buttons()
 
     def _exec_command(self, command):
@@ -112,16 +110,8 @@ class QuickSamplePanel(Panel):
             self._exec_command(f"{self.devname}.select({sample_number!r})")
 
     @pyqtSlot()
-    def on_prev_btn_clicked(self):
-        self.samples_combo.setCurrentIndex(self.samples_combo.currentIndex() - 1)
-
-    @pyqtSlot()
-    def on_next_btn_clicked(self):
-        self.samples_combo.setCurrentIndex(self.samples_combo.currentIndex() + 1)
-
-    @pyqtSlot()
     def on_clear_btn_clicked(self):
+        # no poll(): its return value would be echoed in the log; the poller
+        # updates the device value shortly after
         dev = self.devname
-        self._exec_command(
-            f"{dev}.samplenumber = None; {dev}.samplename = ''; {dev}.poll()"
-        )
+        self._exec_command(f"{dev}.samplenumber = None; {dev}.samplename = ''")
