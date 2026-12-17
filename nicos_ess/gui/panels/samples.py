@@ -32,6 +32,8 @@ class SamplePanel(PanelBase):
 
     def on_keyChange(self, key, value, time, expired):
         if key == "sample/samples":
+            if value is None:
+                return
             self.set_sample_data([dict(x) for x in value.values()])
             self.update_list_widget_data()
 
