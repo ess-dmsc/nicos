@@ -104,7 +104,16 @@ main_window = vbox(
         ),
         position="left",
         margins=(25, 10, 25, 35),
-        textpadding=(30, 20),
+        textpadding=(60, 20),
+        icons={
+            "Experiment": ":/material/science",
+            "Samples": ":/material/inventory",
+            "Setup": ":/material/widgets",
+            "Instrument interaction": ":/material/precision_manufacturing",
+            "Scripting": ":/material/code",
+            "History": ":/material/query_stats",
+            "Logs": ":/material/manage_search",
+        },
     ),  # tabbed
 )  # docked
 

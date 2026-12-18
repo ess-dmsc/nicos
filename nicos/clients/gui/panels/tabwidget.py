@@ -31,6 +31,7 @@ from nicos.guisupport.qt import (
     QCursor,
     QDrag,
     QEvent,
+    QIcon,
     QMainWindow,
     QMimeData,
     QMouseEvent,
@@ -167,6 +168,11 @@ class LeftTabBar(TearOffTabBar):
             tabRect = self.tabRect(index)
             tabRect.moveLeft(10)
             painter.drawControl(QStyle.ControlElement.CE_TabBarTabShape, option)
+            icon = self.tabIcon(index)
+            if not icon.isNull():
+                top = tabRect.top() + (tabRect.height() - 20) // 2
+                icon.paint(painter, tabRect.left(), top, 20, 20)
+                tabRect.setLeft(tabRect.left() + 30)
             text = self.tabText(index)
             painter.drawText(
                 tabRect,
@@ -235,10 +241,10 @@ class TearOffTabWidget(QTabWidget):
         tabBar.tabMoved.connect(self.moveTab)
         self.currentChanged[int].connect(self.tabChangedTab)
         self.tabIdx = {}
+        self.tabIcons = item.options.get("icons", {})
         # don't draw a frame around the tab contents
         self.setStyleSheet(
-            "QTabWidget:tab:disabled{width:0;height:0;"
-            "margin:0;padding:0;border:none}"
+            "QTabWidget:tab:disabled{width:0;height:0;margin:0;padding:0;border:none}"
         )
         self.setDocumentMode(True)
         # default: only keep margin at the top (below the tabs)
@@ -274,6 +280,8 @@ class TearOffTabWidget(QTabWidget):
         return -1
 
     def tabInserted(self, index):
+        if self.tabText(index) in self.tabIcons:
+            self.setTabIcon(index, QIcon(self.tabIcons[self.tabText(index)]))
         w = self.widget(index)
         for i in self.tabIdx.values():
             if i.widget == w:

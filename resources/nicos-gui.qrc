@@ -153,5 +153,12 @@
     <file alias="get">material/icons/get-24px.svg</file>
     <file alias="emergency_stop">material/icons/emergency_stop-24px.svg</file>
     <file alias="stop_now">material/icons/stop_now-24px.svg</file>
+    <file alias="science">material/icons/science-24px.svg</file>
+    <file alias="inventory">material/icons/inventory-24px.svg</file>
+    <file alias="widgets">material/icons/widgets-24px.svg</file>
+    <file alias="precision_manufacturing">material/icons/precision_manufacturing-24px.svg</file>
+    <file alias="code">material/icons/code-24px.svg</file>
+    <file alias="query_stats">material/icons/query_stats-24px.svg</file>
+    <file alias="manage_search">material/icons/manage_search-24px.svg</file>
   </qresource>
 </RCC>
