@@ -1,4 +1,5 @@
 from copy import deepcopy
+from uuid import uuid4
 
 from nicos.clients.gui.utils import loadUi
 from nicos.guisupport.qt import QListWidgetItem, Qt, QTableWidgetItem
@@ -151,8 +152,8 @@ class SamplePanel(PanelBase):
 
         self.pending_samples.append(deepcopy(self.pending_samples[index]))
         self.pending_samples[~0]["samplename"] = name
-        # the copy is a new sample that SciCat does not know about
-        self.pending_samples[~0].pop(SAMPLE_ID, None)
+        # the copy is a new sample, so it gets its own id in the format SciCat uses
+        self.pending_samples[~0][SAMPLE_ID] = str(uuid4())
 
         item = QListWidgetItem(name)
         item.setData(Qt.ItemDataRole.UserRole, new_sample_index)

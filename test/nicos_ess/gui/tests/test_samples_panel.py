@@ -1,5 +1,7 @@
 """Tests for the ESS SamplePanel driven by the shared fake daemon."""
 
+from uuid import UUID
+
 import pytest
 
 from test.nicos_ess.gui.helpers import (
@@ -108,12 +110,17 @@ def test_sample_id_is_kept_when_a_property_is_edited(panel_with_sample_id):
     ]
 
 
-def test_duplicated_sample_does_not_get_the_sample_id(panel_with_sample_id):
+def test_duplicated_sample_gets_a_new_sample_id(panel_with_sample_id):
     panel = panel_with_sample_id
 
     panel.btn_duplicate.click()
+    panel.list.setCurrentRow(0)
+    panel.btn_duplicate.click()
 
-    assert panel.pending_samples == [
-        {"samplename": "name1", "sample_id": "scicat-id", "property1": "value1"},
-        {"samplename": "name1", "property1": "value1"},
-    ]
+    original, *copies = panel.pending_samples
+    assert original["sample_id"] == "scicat-id"
+    ids = [copy.pop("sample_id") for copy in copies]
+    assert copies == [{"samplename": "name1", "property1": "value1"}] * 2
+    assert ids[0] != ids[1]
+    for sample_id in ids:
+        assert str(UUID(sample_id, version=4)) == sample_id
