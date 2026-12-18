@@ -5,6 +5,10 @@ from nicos.guisupport.qt import QListWidgetItem, Qt, QTableWidgetItem
 from nicos.utils import findResource
 from nicos_ess.gui.panels.panel import PanelBase
 
+# The SciCat id of the sample. It links the data files to the sample, so it is
+# kept with the sample but not shown as editable metadata.
+SAMPLE_ID = "sample_id"
+
 
 class SamplePanel(PanelBase):
     def __init__(self, parent, client, options):
@@ -89,6 +93,7 @@ class SamplePanel(PanelBase):
         data = deepcopy(data)
 
         sample = data.pop("samplename")
+        data.pop(SAMPLE_ID, None)
         self.txt_sample_name.setText(str(sample))
         for i, (key, value) in enumerate(data.items()):
             self.table.setItem(i, 0, QTableWidgetItem(str(key)))
@@ -121,8 +126,11 @@ class SamplePanel(PanelBase):
         if self.ignore_table_changes:
             return
         index = self.list.currentItem().data(Qt.ItemDataRole.UserRole)
-        name = self.pending_samples[index]["samplename"]
-        self.pending_samples[index] = {"samplename": name, **self._get_table_data()}
+        old_sample = self.pending_samples[index]
+        new_sample = {"samplename": old_sample["samplename"], **self._get_table_data()}
+        if SAMPLE_ID in old_sample:
+            new_sample[SAMPLE_ID] = old_sample[SAMPLE_ID]
+        self.pending_samples[index] = new_sample
         self._update_reminder_label()
 
     def _new_sample_btn_clicked(self):
@@ -143,6 +151,8 @@ class SamplePanel(PanelBase):
 
         self.pending_samples.append(deepcopy(self.pending_samples[index]))
         self.pending_samples[~0]["samplename"] = name
+        # the copy is a new sample that SciCat does not know about
+        self.pending_samples[~0].pop(SAMPLE_ID, None)
 
         item = QListWidgetItem(name)
         item.setData(Qt.ItemDataRole.UserRole, new_sample_index)

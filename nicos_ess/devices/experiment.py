@@ -241,6 +241,7 @@ class EssExperiment(Experiment):
             samples.append(
                 {
                     "samplename": sample.name,
+                    "sample_id": sample.id,
                     "temperature": "0",
                     "electric_field": "0",
                     "magnetic_field": "0",

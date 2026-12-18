@@ -48,8 +48,14 @@ def _minimal_metainfo(counter: int = 1) -> dict:
             "experiment",
         ),
         ("Sample", "samples"): (
-            {0: {"samplename": "SampleA", "description": "A test sample"}},
-            "{0: {'samplename': 'SampleA', 'description': 'A test sample'}}",
+            {
+                0: {
+                    "samplename": "SampleA",
+                    "sample_id": "scicat-id",
+                    "description": "A test sample",
+                }
+            },
+            "{0: {'samplename': 'SampleA', 'sample_id': 'scicat-id', 'description': 'A test sample'}}",  # noqa: E501
             "",
             "sample",
         ),
@@ -471,6 +477,10 @@ class TestDynamicNexusBuilding(TestCase):
         )
         assert sample_desc_ds is not None
         assert sample_desc_ds["config"]["values"] == "A test sample"
+        sample_id_ds = get_by_named_path(
+            doc, path_map, "/entry/sample/metadata/sample_id"
+        )
+        assert sample_id_ds["config"]["values"] == "scicat-id"
 
         # --- /entry ---
         # check that users metadata is inserted correctly

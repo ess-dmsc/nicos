@@ -79,3 +79,41 @@ def test_apply_and_discard_only_shown_when_there_are_changes(panel):
 
     assert not panel.btn_apply_changes.isHidden()
     assert not panel.btn_discard_changes.isHidden()
+
+
+@pytest.fixture
+def panel_with_sample_id(panel):
+    panel.set_sample_data(
+        [{"samplename": "name1", "sample_id": "scicat-id", "property1": "value1"}]
+    )
+    panel.update_list_widget_data()
+    panel.list.setCurrentRow(0)
+    return panel
+
+
+def test_sample_id_is_not_shown_as_a_property(panel_with_sample_id):
+    panel = panel_with_sample_id
+
+    assert panel.table.item(0, 0).text() == "property1"
+    assert panel.table.item(1, 0) is None
+
+
+def test_sample_id_is_kept_when_a_property_is_edited(panel_with_sample_id):
+    panel = panel_with_sample_id
+
+    panel.table.item(0, 1).setText("value2")
+
+    assert panel.pending_samples == [
+        {"samplename": "name1", "sample_id": "scicat-id", "property1": "value2"}
+    ]
+
+
+def test_duplicated_sample_does_not_get_the_sample_id(panel_with_sample_id):
+    panel = panel_with_sample_id
+
+    panel.btn_duplicate.click()
+
+    assert panel.pending_samples == [
+        {"samplename": "name1", "sample_id": "scicat-id", "property1": "value1"},
+        {"samplename": "name1", "property1": "value1"},
+    ]
