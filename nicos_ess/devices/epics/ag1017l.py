@@ -12,7 +12,6 @@ from nicos.core import (
     MoveError,
     Override,
     Param,
-    intrange,
     oneof,
     pvname,
     status,
@@ -307,7 +306,7 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
         ),
         "pulse_time1": Param(
             "Pulse: time at the first power",
-            type=intrange(1, 9999),
+            type=int,
             unit="ms",
             volatile=True,
             settable=True,
@@ -315,7 +314,7 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
         ),
         "pulse_time2": Param(
             "Pulse: time at the second power",
-            type=intrange(1, 9999),
+            type=int,
             unit="ms",
             volatile=True,
             settable=True,
@@ -323,7 +322,7 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
         ),
         "pulse_count": Param(
             "Pulse: number of pulses, 0 for ever",
-            type=intrange(0, 99),
+            type=int,
             volatile=True,
             settable=True,
             fmtstr="%d",
