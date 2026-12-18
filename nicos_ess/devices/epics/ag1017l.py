@@ -127,6 +127,9 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
         maw(rf, "on")
     """
 
+    # The settable parameters are not volatile: they come from the cache, which
+    # the poller's monitors of the readbacks keep up to date. Reading the IOC
+    # right after a write would return the old value.
     parameters = {
         "pv_root": Param(
             "PV prefix of the generator, $(P)$(R) of the IOC",
@@ -144,7 +147,6 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
             "Remote control authority, as the IOC last saw it; set to "
             "'Acquired' to take control, 'Read only' to give it back",
             type=oneof(ACQUIRED, READ_ONLY),
-            volatile=True,
             settable=True,
         ),
         "status_word": Param(
@@ -186,7 +188,6 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
             "RF frequency",
             type=int,
             unit="Hz",
-            volatile=True,
             settable=True,
             fmtstr="%d",
         ),
@@ -194,21 +195,18 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
             "Operating mode; sweep, ramp and pulse use the sweep_*, ramp_* "
             "and pulse_* parameters",
             type=oneof(*OP_MODES),
-            volatile=True,
             settable=True,
         ),
         "gain_mode": Param(
             "Gain control: AGC levels the power at agc_level, "
             "MGC sets the gain to mgc_level",
             type=oneof(*GAIN_MODES),
-            volatile=True,
             settable=True,
         ),
         "agc_level": Param(
             "Power setpoint in AGC mode",
             type=float,
             unit="W",
-            volatile=True,
             settable=True,
             fmtstr="%.1f",
         ),
@@ -216,7 +214,6 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
             "Power setpoint in MGC mode, in % of the rated power",
             type=float,
             unit="%",
-            volatile=True,
             settable=True,
             fmtstr="%.1f",
         ),
@@ -226,7 +223,6 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
             "Sweep: start frequency",
             type=int,
             unit="Hz",
-            volatile=True,
             settable=True,
             fmtstr="%d",
         ),
@@ -234,7 +230,6 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
             "Sweep: end frequency",
             type=int,
             unit="Hz",
-            volatile=True,
             settable=True,
             fmtstr="%d",
         ),
@@ -242,14 +237,12 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
             "Sweep: time from start to end frequency",
             type=float,
             unit="s",
-            volatile=True,
             settable=True,
             fmtstr="%.1f",
         ),
         "sweep_mode": Param(
             "Sweep: repeat continuously or sweep once",
             type=oneof(*SWEEP_MODES),
-            volatile=True,
             settable=True,
         ),
         # ramp mode: from ramp_start_power at ramp_rate up to
@@ -258,7 +251,6 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
             "Ramp: start power",
             type=float,
             unit="W",
-            volatile=True,
             settable=True,
             fmtstr="%.0f",
         ),
@@ -266,7 +258,6 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
             "Ramp: power the ramp ends at and holds",
             type=float,
             unit="W",
-            volatile=True,
             settable=True,
             fmtstr="%.0f",
         ),
@@ -274,7 +265,6 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
             "Ramp: power rate",
             type=float,
             unit="W/s",
-            volatile=True,
             settable=True,
             fmtstr="%.0f",
         ),
@@ -282,7 +272,6 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
             "Ramp: time the dwell power is held",
             type=float,
             unit="s",
-            volatile=True,
             settable=True,
             fmtstr="%.0f",
         ),
@@ -292,7 +281,6 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
             "Pulse: first power, in % of the rated power",
             type=float,
             unit="%",
-            volatile=True,
             settable=True,
             fmtstr="%.1f",
         ),
@@ -300,7 +288,6 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
             "Pulse: second power, in % of the rated power",
             type=float,
             unit="%",
-            volatile=True,
             settable=True,
             fmtstr="%.1f",
         ),
@@ -308,7 +295,6 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
             "Pulse: time at the first power",
             type=int,
             unit="ms",
-            volatile=True,
             settable=True,
             fmtstr="%d",
         ),
@@ -316,14 +302,12 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
             "Pulse: time at the second power",
             type=int,
             unit="ms",
-            volatile=True,
             settable=True,
             fmtstr="%d",
         ),
         "pulse_count": Param(
             "Pulse: number of pulses, 0 for ever",
             type=int,
-            volatile=True,
             settable=True,
             fmtstr="%d",
         ),
@@ -516,13 +500,12 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
             out "C\\x00RP%(\\$1RampStartPower-SP).2r%(\\$1RampDwellPower-SP).2r..."
 
         After an IOC restart the partner's record holds 0, so it is first
-        written with its readback (the device's value). Setting the start
+        written with its parameter (the device's value). Setting the start
         power to 20 W with the device at 10 / 200 W writes
         ``RampDwellPower-SP=200``, ``RampStartPower-SP=20``, then the command.
         """
         self._ensure_control()
-        partner_value = self._epics.get_channel_value(partner)
-        self._epics.put_channel_value(f"{partner}_sp", partner_value)
+        self._epics.put_channel_value(f"{partner}_sp", getattr(self, partner))
         self._epics.put_channel_value(f"{name}_sp", value)
         self._epics.put_channel_value(command, 1)
 

@@ -272,13 +272,13 @@ def test_without_auto_control_a_setting_needs_control(device_harness, backend, p
 def test_gain_mode_is_bit_6_of_the_status_word(device_harness, backend, pair):
     daemon, _poller = pair
     assert run(device_harness, lambda: daemon.gain_mode) == "AGC"
-    backend.values[f"{ROOT}Status-Mon"] = float(1 << 6)
+    backend.poll_status(1 << 6)
     assert run(device_harness, lambda: daemon.gain_mode) == "MGC"
 
 
 def test_output_readbacks(device_harness, backend, pair):
     daemon, _poller = pair
-    backend.values[f"{ROOT}AgcLevel-RB"] = 100.0
+    backend.emit_update(f"{ROOT}AgcLevel-RB", value=100.0)
     backend.values[f"{ROOT}LoadPower-Mon"] = 98.0
     assert run(device_harness, lambda: daemon.frequency) == 13_560_000
     assert run(device_harness, lambda: daemon.op_mode) == "Normal"
@@ -393,6 +393,30 @@ def test_mode_setpoints_take_control_first(device_harness, backend, pair):
         f"{ROOT}PulsePower1-SP",
         f"{ROOT}SetPulsePower-Cmd",
     ]
+
+
+def test_a_setting_shows_the_new_value_before_its_readback(
+    device_harness, backend, pair
+):
+    daemon, _poller = pair
+    run(device_harness, setattr, daemon, "frequency", 52_000)
+    assert backend.values[f"{ROOT}Frequency-RB"] == 13_560_000
+    assert run(device_harness, lambda: daemon.frequency) == 52_000
+
+
+def test_the_readback_monitor_corrects_a_setting(device_harness, backend, pair):
+    daemon, _poller = pair
+    run(device_harness, setattr, daemon, "frequency", 20_000_000)
+    backend.emit_update(f"{ROOT}Frequency-RB", value=15_000_000)  # clamped
+    assert run(device_harness, lambda: daemon.frequency) == 15_000_000
+
+
+def test_both_values_of_a_pair_can_be_set_in_a_row(device_harness, backend, pair):
+    daemon, _poller = pair
+    run(device_harness, setattr, daemon, "ramp_start_power", 20)
+    run(device_harness, setattr, daemon, "ramp_dwell_power", 200)
+    assert backend.values[f"{ROOT}RampStartPower-SP"] == 20
+    assert backend.values[f"{ROOT}RampDwellPower-SP"] == 200
 
 
 @pytest.fixture
