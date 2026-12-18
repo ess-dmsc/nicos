@@ -1,4 +1,4 @@
-description = "The monitor detector."
+description = "NMX beam monitor 2"
 
 pv_root = "NMX-BM:NDet-FEN-002:"
 pv_root_actuator = "NMX-BM2:MC-Pne-01:"
