@@ -29,12 +29,16 @@ class ErrorPanel(Panel):
         if client.isconnected:
             self.on_client_connected()
         client.connected.connect(self.on_client_connected)
+        client.disconnected.connect(self.on_client_disconnected)
         client.message.connect(self.on_client_message)
         client.experiment.connect(self.on_client_experiment)
 
     def setCustomStyle(self, font, back):
         self.outView.setFont(font)
         setBackgroundColor(self.outView, back)
+
+    def on_client_disconnected(self):
+        self.outView.clear()
 
     def on_client_connected(self):
         messages = self.client.ask("getmessages", "10000", default=[])

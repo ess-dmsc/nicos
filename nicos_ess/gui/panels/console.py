@@ -61,6 +61,7 @@ class ConsolePanel(Panel):
         self.actionAllowLineWrap.setChecked(self.mainwindow.allowoutputlinewrap)
 
         client.connected.connect(self.on_client_connected)
+        client.disconnected.connect(self.on_client_disconnected)
         client.message.connect(self.on_client_message)
         client.simmessage.connect(self.on_client_simmessage)
         client.initstatus.connect(self.on_client_initstatus)
@@ -132,6 +133,9 @@ class ConsolePanel(Panel):
     def on_client_connected(self):
         self.actionLabel.hide()
         self.outView._currentuser = self.client.login
+
+    def on_client_disconnected(self):
+        self.outView.clear()
 
     def on_client_mode(self, mode):
         self.promptLabel.setText(modePrompt(mode))

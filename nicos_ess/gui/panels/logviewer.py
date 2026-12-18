@@ -27,6 +27,10 @@ class LogViewerPanel(Panel):
         self.dateTimeEditTo.setDateTime(QDateTime.currentDateTime())
 
         client.connected.connect(self.on_client_connected)
+        client.disconnected.connect(self.on_client_disconnected)
+
+    def on_client_disconnected(self):
+        self.logContent.clear()
 
     def on_client_connected(self):
         # determine log path via daemon
@@ -93,7 +97,7 @@ class LogViewerPanel(Panel):
         while True:
             # determine logfile name
             dateStr = fromDateTime.toString("yyyy-MM-dd")
-            logFile = "%s-%s.log" % (service, dateStr)
+            logFile = f"{service}-{dateStr}.log"
 
             # determine logfile path
             logFile = os.path.join(path, logFile)
@@ -168,5 +172,5 @@ class LogViewerPanel(Panel):
     def _colorizeLevel(self, line, level):
         style = self.STYLES.get(level, "")
         if style:
-            return '<span style="%s">%s</span>' % (style, html.escape(line))
+            return f'<span style="{style}">{html.escape(line)}</span>'
         return html.escape(line)
