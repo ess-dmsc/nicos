@@ -96,7 +96,9 @@ def test_on_key_change(panel, qtbot):
 
 
 def test_on_key_change_with_none(panel):
-    # clear cache sends a None value but should not clear samples since these are not read from the setup file
+    # clear cache sends a None value but should keep the samples -
+    # since samples are not read from the setup file they should not be cleared
+    # with clear cache but instead with sample method clear()
     panel.on_keyChange("sample/samples", None, currenttime(), True)
     assert panel.list.item(0).text() == "name1"
     assert panel.list.item(1).text() == "name2"
