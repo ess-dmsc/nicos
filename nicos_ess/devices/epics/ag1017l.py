@@ -12,7 +12,6 @@ from nicos.core import (
     MoveError,
     Override,
     Param,
-    floatrange,
     intrange,
     oneof,
     pvname,
@@ -208,7 +207,7 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
         ),
         "agc_level": Param(
             "Power setpoint in AGC mode",
-            type=floatrange(0, 4000),
+            type=float,
             unit="W",
             volatile=True,
             settable=True,
@@ -216,7 +215,7 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
         ),
         "mgc_level": Param(
             "Power setpoint in MGC mode, in % of the rated power",
-            type=floatrange(0, 100),
+            type=float,
             unit="%",
             volatile=True,
             settable=True,
@@ -242,7 +241,7 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
         ),
         "sweep_time": Param(
             "Sweep: time from start to end frequency",
-            type=floatrange(0.5, 99.9),
+            type=float,
             unit="s",
             volatile=True,
             settable=True,
@@ -258,7 +257,7 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
         # ramp_dwell_power, held for ramp_time, then RF goes off
         "ramp_start_power": Param(
             "Ramp: start power",
-            type=floatrange(1, 4000),
+            type=float,
             unit="W",
             volatile=True,
             settable=True,
@@ -266,7 +265,7 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
         ),
         "ramp_dwell_power": Param(
             "Ramp: power the ramp ends at and holds",
-            type=floatrange(1, 4000),
+            type=float,
             unit="W",
             volatile=True,
             settable=True,
@@ -274,7 +273,7 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
         ),
         "ramp_rate": Param(
             "Ramp: power rate",
-            type=floatrange(1, 99),
+            type=float,
             unit="W/s",
             volatile=True,
             settable=True,
@@ -282,7 +281,7 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
         ),
         "ramp_time": Param(
             "Ramp: time the dwell power is held",
-            type=floatrange(1, 6000),
+            type=float,
             unit="s",
             volatile=True,
             settable=True,
@@ -292,7 +291,7 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
         # pulse_time2, pulse_count times; RF goes off after the last pulse
         "pulse_power1": Param(
             "Pulse: first power, in % of the rated power",
-            type=floatrange(0, 100),
+            type=float,
             unit="%",
             volatile=True,
             settable=True,
@@ -300,7 +299,7 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
         ),
         "pulse_power2": Param(
             "Pulse: second power, in % of the rated power",
-            type=floatrange(0, 100),
+            type=float,
             unit="%",
             volatile=True,
             settable=True,
