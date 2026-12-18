@@ -1,5 +1,7 @@
 """Tests for the ESS SamplePanel driven by the shared fake daemon."""
 
+from time import time as currenttime
+
 import pytest
 
 from test.nicos_ess.gui.helpers import (
@@ -79,3 +81,22 @@ def test_apply_and_discard_only_shown_when_there_are_changes(panel):
 
     assert not panel.btn_apply_changes.isHidden()
     assert not panel.btn_discard_changes.isHidden()
+
+
+def test_on_key_change(panel, qtbot):
+    updated_samples = {
+        0: {"samplename": "name3", "property1": "value2"},
+        1: {"samplename": "name4"},
+        2: {"samplename": "name5"},
+    }
+    panel.on_keyChange("sample/samples", updated_samples, currenttime(), False)
+    qtbot.waitUntil(lambda: panel.list.count() == len(updated_samples))
+    assert panel.list.item(0).text() == "name3"
+    assert panel.list.item(1).text() == "name4"
+
+
+def test_on_key_change_with_none(panel):
+    # clear cache sends a None value but should not clear samples since these are not read from the setup file
+    panel.on_keyChange("sample/samples", None, currenttime(), True)
+    assert panel.list.item(0).text() == "name1"
+    assert panel.list.item(1).text() == "name2"
