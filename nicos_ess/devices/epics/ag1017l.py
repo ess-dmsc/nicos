@@ -186,7 +186,7 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
         ),
         "frequency": Param(
             "RF frequency",
-            type=intrange(10_000, 15_000_000),
+            type=int,
             unit="Hz",
             volatile=True,
             settable=True,
@@ -226,7 +226,7 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
         # at the AGC level
         "sweep_start_freq": Param(
             "Sweep: start frequency",
-            type=intrange(10_000, 15_000_000),
+            type=int,
             unit="Hz",
             volatile=True,
             settable=True,
@@ -234,7 +234,7 @@ class RfGeneratorAG1017L(HasTimeout, EpicsDeviceBase, MappedMoveable):
         ),
         "sweep_end_freq": Param(
             "Sweep: end frequency",
-            type=intrange(10_000, 15_000_000),
+            type=int,
             unit="Hz",
             volatile=True,
             settable=True,
