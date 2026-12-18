@@ -5,7 +5,7 @@ group = "optional"
 # $(P)$(R) of the rfps_tnc IOC. For now the generator is simulated by pv4u:
 #   uv run pv4u-serve ag1017l=TNC-RFPS:RFS-AG-001: --local
 # Change this to the real IOC's prefix once it is deployed.
-pv_root = "TNC-RFPS:RFS-AG-001:"
+pv_root = "MAGIC:BMD-GenAmp-001:"
 
 devices = dict(
     spin_flipper_rf=device(
