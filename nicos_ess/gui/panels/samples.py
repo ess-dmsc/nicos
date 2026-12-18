@@ -11,6 +11,11 @@ from nicos_ess.gui.panels.panel import PanelBase
 SAMPLE_ID = "sample_id"
 
 
+def _new_sample_id():
+    """Return a new id in the format SciCat uses."""
+    return str(uuid4())
+
+
 class SamplePanel(PanelBase):
     def __init__(self, parent, client, options):
         PanelBase.__init__(self, parent, client, options)
@@ -137,7 +142,9 @@ class SamplePanel(PanelBase):
     def _new_sample_btn_clicked(self):
         new_sample_index = len(self.pending_samples)
         new_name = "untitled"
-        self.pending_samples.append({"samplename": new_name})
+        self.pending_samples.append(
+            {"samplename": new_name, SAMPLE_ID: _new_sample_id()}
+        )
 
         item = QListWidgetItem(new_name)
         item.setData(Qt.ItemDataRole.UserRole, new_sample_index)
@@ -152,8 +159,8 @@ class SamplePanel(PanelBase):
 
         self.pending_samples.append(deepcopy(self.pending_samples[index]))
         self.pending_samples[~0]["samplename"] = name
-        # the copy is a new sample, so it gets its own id in the format SciCat uses
-        self.pending_samples[~0][SAMPLE_ID] = str(uuid4())
+        # the copy is a new sample, so it gets its own id
+        self.pending_samples[~0][SAMPLE_ID] = _new_sample_id()
 
         item = QListWidgetItem(name)
         item.setData(Qt.ItemDataRole.UserRole, new_sample_index)

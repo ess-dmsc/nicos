@@ -124,3 +124,15 @@ def test_duplicated_sample_gets_a_new_sample_id(panel_with_sample_id):
     assert ids[0] != ids[1]
     for sample_id in ids:
         assert str(UUID(sample_id, version=4)) == sample_id
+
+
+def test_new_samples_get_their_own_sample_id(panel):
+    panel.btn_new.click()
+    panel.btn_new.click()
+
+    new_samples = panel.pending_samples[len(SAMPLES) :]
+    ids = [sample.pop("sample_id") for sample in new_samples]
+    assert new_samples == [{"samplename": "untitled"}] * 2
+    assert ids[0] != ids[1]
+    for sample_id in ids:
+        assert str(UUID(sample_id, version=4)) == sample_id
