@@ -8,11 +8,8 @@ from nicos.clients.gui.utils import (
 from nicos.guisupport.colors import colors
 from nicos.guisupport.qt import (
     QIcon,
-    QLabel,
     QPixmap,
-    QPushButton,
     QSize,
-    QSizePolicy,
     Qt,
     pyqtSlot,
 )
@@ -33,58 +30,33 @@ except ImportError:
 
 
 class DashboardItem:
-    INSTRUMENT = {
-        "name": "instrument",
-        "location": "row_1",
-        "label": "Instrument",
-        "data_source": "session.instrument",
-        "stringify": False,
-        "upper_case": True,
-    }
-    EXPERIMENT = {
-        "name": "experiment",
-        "location": "col_l",
-        "label": "     Experiment",
-        "data_source": "session.experiment.title",
-        "stringify": False,
-    }
     PROPOSAL_ID = {
         "name": "proposal_ID",
-        "location": "row_2",
-        "label": "Proposal ID",
         "data_source": "session.experiment.proposal",
         "stringify": False,
     }
     RUN_NUMBER = {
         "name": "run_number",
-        "location": "row_2",
-        "label": "     Run Number",
         "data_source": "session.experiment.get_current_run_number()",
         "stringify": True,
     }
     RUN_TITLE = {
         "name": "run_title",
-        "location": "row_1",
-        "label": "     Run Title",
         "data_source": "session.experiment.run_title",
         "stringify": False,
     }
     SAMPLE = {
         "name": "sample",
-        "location": "row_2",
-        "label": "     Sample",
         "data_source": "session.experiment.sample.samplename or ''",
         "stringify": False,
     }
 
 
 ALL_DASHBOARD_ITEMS = [
-    DashboardItem.INSTRUMENT,
     DashboardItem.PROPOSAL_ID,
     DashboardItem.RUN_NUMBER,
     DashboardItem.SAMPLE,
     DashboardItem.RUN_TITLE,
-    # DashboardItem.EXPERIMENT,
 ]
 
 
@@ -122,101 +94,14 @@ class Dashboard(Panel):
         self._init_dashboard()
         self.add_logo()
         self.actionEmergencyStop.setEnabled(self.client.isconnected)
-        self._init_dashboard_labels(*ALL_DASHBOARD_ITEMS)
         self.on_client_disconnected()
 
     def _init_dashboard(self):
-        self.status_label = QLabel()
-        self.status_label.setSizePolicy(
-            QSizePolicy.Policy.MinimumExpanding, QSizePolicy.Policy.Preferred
-        )
-        self.status_label.setStyleSheet("font-size: 17pt; font-weight: bold")
-        self.status_text = QLabel()
-        self.status_text.setSizePolicy(
-            QSizePolicy.Policy.MinimumExpanding, QSizePolicy.Policy.Preferred
-        )
-        self.status_text.setStyleSheet("font-size: 17pt")
-        self.userInfo = QLabel("User: ")
-        self.userInfo.setSizePolicy(
-            QSizePolicy.Policy.MinimumExpanding, QSizePolicy.Policy.Preferred
-        )
-        self.userInfo.setStyleSheet("font-size: 14pt; font-weight: bold")
-        self.userLabel = QLabel("")
-        self.userLabel.setSizePolicy(
-            QSizePolicy.Policy.MinimumExpanding, QSizePolicy.Policy.Preferred
-        )
-        self.userLabel.setStyleSheet("font-size: 14pt")
-
-        self.emergency_button = QPushButton("STOP")
         self.emergency_button.clicked.connect(self.on_actionEmergencyStop_triggered)
-        self.emergency_button.setProperty("class", "stopButton")
-        self.login_button = QPushButton("")
         self.login_button.clicked.connect(self.on_actionLogin_triggered)
-        self.login_button.setProperty("class", "loginButton")
-
-        self.rightRow1.addWidget(
-            self.userInfo, Qt.AlignmentFlag.AlignRight, Qt.AlignmentFlag.AlignBottom
-        )
-        self.rightRow1.addWidget(
-            self.userLabel, Qt.AlignmentFlag.AlignRight, Qt.AlignmentFlag.AlignBottom
-        )
-
-        self.rightRow1.addWidget(
-            self.login_button,
-            Qt.AlignmentFlag.AlignRight,
-            Qt.AlignmentFlag.AlignBottom,
-        )
-
-        self.rightRow2.addWidget(
-            self.status_label, Qt.AlignmentFlag.AlignRight, Qt.AlignmentFlag.AlignBottom
-        )
-        self.rightRow2.addWidget(
-            self.status_text, Qt.AlignmentFlag.AlignRight, Qt.AlignmentFlag.AlignBottom
-        )
-        self.rightRow2.addWidget(
-            self.emergency_button,
-            Qt.AlignmentFlag.AlignRight,
-            Qt.AlignmentFlag.AlignBottom,
-        )
 
     def on_actionLogin_triggered(self):
         self.parent.actionConnect.trigger()
-
-    def _init_dashboard_labels(self, *args):
-        dashboardRow1 = self.leftRow1
-        dashboardRow2 = self.leftRow2
-        dashboardRow2.setContentsMargins(0, 0, 0, 10)
-
-        for item in args:
-            name = item.get("name")
-            location = item.get("location")
-            label, text = QLabel(), QLabel()
-            label.setSizePolicy(
-                QSizePolicy.Policy.MinimumExpanding, QSizePolicy.Policy.Preferred
-            )
-            text.setSizePolicy(
-                QSizePolicy.Policy.MinimumExpanding, QSizePolicy.Policy.Preferred
-            )
-            if location == "row_1":
-                label.setStyleSheet("font-size: 17pt; font-weight: bold")
-                text.setStyleSheet("font-size: 17pt")
-                dashboardRow1.addWidget(label)
-                dashboardRow1.addWidget(text)
-            elif location == "row_2":
-                label.setStyleSheet("font-size: 14pt; font-weight: bold")
-                text.setStyleSheet("font-size: 14pt")
-                dashboardRow2.addWidget(label)
-                dashboardRow2.addWidget(text)
-            elif location == "col_l":
-                label.setStyleSheet("font-size: 14pt; font-weight: bold")
-                text.setStyleSheet("font-size: 14pt")
-                self.dashLeft.addWidget(label)
-                self.dashLeft.addWidget(text)
-
-            setattr(self, f"{name}_label", label)
-            setattr(self, f"{name}_text", text)
-
-        return
 
     def on_client_connected(self):
         self.setStatus("idle   ")
@@ -231,7 +116,7 @@ class Dashboard(Panel):
             self.client.signal("initstatus", initstatus)
 
         username = str(self.client.login).upper()
-        self.userLabel.setText(f"{username}   ")
+        self.userLabel.setText(username)
         self.emergency_button.setEnabled(not self.client.viewonly)
         self.login_button.setText("Sign out")
         self.login_button.setIcon(get_icon("logout_white-24px.svg"))
@@ -255,29 +140,43 @@ class Dashboard(Panel):
         self.emergency_button.setEnabled(False)
         self.login_button.setIcon(get_icon("login_white-24px.svg"))
         self.login_button.setText("Sign in")
-        self.userLabel.setText("NONE   ")
+        self.userLabel.setText("NONE")
 
     def _update_dashboard_info(self):
         if self.current_status != "disconnected":
+            self._update_instrument()
             self.update_text(*ALL_DASHBOARD_ITEMS)
         else:
             self.clear_label(*ALL_DASHBOARD_ITEMS)
+
+    def _update_instrument(self):
+        value = self.client.eval("session.instrument", None)
+        if value is None:
+            self.instrument_text.setText("UNKNOWN")
+            return
+        logo = decolor_logo(QPixmap(f"{value}-logo"), Qt.GlobalColor.white)
+        if logo.isNull():
+            self.instrument_text.setText(value.upper())
+        else:
+            self.instrument_text.setPixmap(
+                logo.scaledToHeight(
+                    self.dashTop.height(),
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+            )
 
     def clear_label(self, *args):
         for item in args:
             name = item.get("name")
             label = getattr(self, f"{name}_label")
             text = getattr(self, f"{name}_text")
-            label.clear()
+            label.hide()
             text.clear()
 
     def _update_status_text(self):
-        if self.current_status == "disconnected":
-            self.status_label.setText(self.current_status.upper())
-            self.status_text.setText("")
-        else:
-            self.status_label.setText("     NICOS Status:")
-            self.status_text.setText(self.current_status.upper())
+        connected = self.current_status != "disconnected"
+        self.status_label.setVisible(connected)
+        self.status_text.setText(self.current_status.upper())
 
     def update_text(self, *args):
         max_text_length = 50
@@ -292,25 +191,10 @@ class Dashboard(Panel):
                 None,
                 stringify=item.get("stringify", False),
             )
-            label.setText(f"{item.get('label', '')}:")
+            label.show()
 
             if value is not None:
-                logo = decolor_logo(
-                    QPixmap(f"{value}-logo"),
-                    Qt.GlobalColor.white,
-                )
-                if logo.isNull():
-                    if item.get("upper_case", False):
-                        text.setText(value.upper()[0:max_text_length])
-                    else:
-                        text.setText(value[0:max_text_length])
-                else:
-                    text.setPixmap(
-                        logo.scaledToHeight(
-                            self.dashTop.height(),
-                            Qt.TransformationMode.SmoothTransformation,
-                        )
-                    )
+                text.setText(value[0:max_text_length])
             else:
                 text.setText("UNKNOWN")
 
@@ -330,10 +214,8 @@ class Dashboard(Panel):
         self._update_status_text()
 
     def add_logo(self):
-        nicos_label = QLabel()
         logo = QIcon(findResource("resources/nicos-logo-white.svg"))
-        nicos_label.setPixmap(logo.pixmap(QSize(400, 79)))
-        self.logo_box.addWidget(nicos_label)
+        self.nicos_logo.setPixmap(logo.pixmap(QSize(400, 75)))
 
     @pyqtSlot()
     def on_actionEmergencyStop_triggered(self):
