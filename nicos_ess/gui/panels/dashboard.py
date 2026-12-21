@@ -331,7 +331,7 @@ class Dashboard(Panel):
 
     def add_logo(self):
         nicos_label = QLabel()
-        logo = QIcon(findResource("resources/nicos-logo-white.svg"))
+        logo = QIcon(":/nicos-logo-white")
         nicos_label.setPixmap(logo.pixmap(QSize(400, 79)))
         self.logo_box.addWidget(nicos_label)
 
