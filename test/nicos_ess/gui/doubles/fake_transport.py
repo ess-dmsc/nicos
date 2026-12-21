@@ -46,7 +46,7 @@ MAINWINDOW_TOOLBAR_EVALS = {
     "session.experiment.run_title": "",
     "session.experiment.get_current_run_number()": 0,
     # nicos_ess/gui/panels/dashboard.py shows the sample name as well.
-    "session.experiment.sample.samplename or 'None'": "None",
+    "session.experiment.sample.samplename or ''": "None",
 }
 
 # nicos_ess/gui/panels/editor.py and devices.py read these session defaults.
