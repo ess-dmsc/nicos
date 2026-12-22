@@ -63,7 +63,7 @@ devices = dict(
         pollinterval=0.5,
         maxage=None,
     ),
-    config_detector_position=device(
+    detector_config=device(
         "nicos_ess.devices.epics.pva.EpicsMappedMoveable",
         description="ARINAX DPU Configuration",
         readpv=f"{pv_root}getDPUConfiguration",
@@ -72,7 +72,7 @@ devices = dict(
         pollinterval=0.5,
         maxage=None,
     ),
-    config_sample_holder_position=device(
+    sample_changer_config=device(
         "nicos_ess.devices.epics.pva.EpicsMappedMoveable",
         description="ARINAX SPU Configuration",
         readpv=f"{pv_root}getSPUConfiguration",
