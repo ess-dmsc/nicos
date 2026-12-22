@@ -38,7 +38,31 @@ devices = dict(
         pollinterval=0.5,
         maxage=None,
     ),
-    # DPU and SPU Config
+    # DPU and SPU (status and configs)
+    detector_state=device(
+        "nicos_ess.devices.epics.pva.EpicsMappedReadable",
+        description="ARINAX DPU State",
+        readpv=f"{pv_root}getDPUState",
+        monitor=True,
+        pollinterval=0.5,
+        maxage=None,
+    ),
+    sample_changer_state=device(
+        "nicos_ess.devices.epics.pva.EpicsMappedReadable",
+        description="ARINAX SPU State",
+        readpv=f"{pv_root}getSPUState",
+        monitor=True,
+        pollinterval=0.5,
+        maxage=None,
+    ),
+    arinax_last_task_msg=device(
+        "nicos_ess.devices.epics.pva.EpicsStringReadable",
+        description="ARINAX System Status",
+        readpv=f"{pv_root}getLastTaskMessage",
+        monitor=True,
+        pollinterval=0.5,
+        maxage=None,
+    ),
     config_detector_position=device(
         "nicos_ess.devices.epics.pva.EpicsMappedMoveable",
         description="ARINAX DPU Configuration",
