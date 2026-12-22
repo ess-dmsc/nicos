@@ -23,12 +23,12 @@ from nicos.guisupport.qt import (
     pyqtSlot,
 )
 from nicos.utils import findResource
-from nicos_ess.gui.utils import get_icon
+from nicos_ess.gui.utils import get_ess_icon, get_icon
 
 USER_SCRIPT = 0
 INSTRUMENT_SCRIPT = 1
 FOLDER_ICON = get_icon("folder_open-24px.svg")
-FILE_ICON = get_icon("document-24px.svg")
+FILE_ICON = get_ess_icon("document-24px.svg")
 
 
 class FilenameDialog(QDialog):
@@ -245,7 +245,7 @@ class RemoteFileDialog(QDialog):
 
         delete_action = QAction("Delete", self)
         delete_action.triggered.connect(lambda: self.delete_item(row))
-        delete_action.setIcon(get_icon("delete-24px.svg"))
+        delete_action.setIcon(get_ess_icon("delete-24px.svg"))
 
         menu = QMenu()
         menu.addAction(rename_action)

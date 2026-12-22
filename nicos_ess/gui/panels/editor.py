@@ -50,7 +50,7 @@ from nicos.guisupport.qt import (
 )
 from nicos.guisupport.utils import setBackgroundColor
 from nicos.utils import LOCALE_ENCODING, findResource, formatDuration, formatEndtime
-from nicos_ess.gui.utils import get_icon
+from nicos_ess.gui.utils import get_ess_icon, get_icon
 
 has_scintilla = QsciScintilla is not None
 
@@ -473,7 +473,7 @@ class EditorPanel(Panel):
         self.actionNew.setIcon(get_icon("add_circle_outline-24px.svg"))
         self.actionOpen.setIcon(get_icon("folder_open-24px.svg"))
         self.actionSave.setIcon(get_icon("save-24px.svg"))
-        self.actionSaveAs.setIcon(get_icon("save_as-24px.svg"))
+        self.actionSaveAs.setIcon(get_ess_icon("save_as-24px.svg"))
         self.actionPrint.setIcon(get_icon("print-24px.svg"))
         self.actionUndo.setIcon(get_icon("undo-24px.svg"))
         self.actionRedo.setIcon(get_icon("redo-24px.svg"))
@@ -484,7 +484,7 @@ class EditorPanel(Panel):
         self.actionSimulate.setIcon(get_icon("play_arrow_outline-24px.svg"))
         self.actionGet.setIcon(get_icon("eject-24px.svg"))
         self.actionUpdate.setIcon(get_icon("refresh-24px.svg"))
-        self.actionShowFind.setIcon(get_icon("find-24px.svg"))
+        self.actionShowFind.setIcon(get_ess_icon("find-24px.svg"))
 
     def getToolbars(self):
         return []

@@ -25,7 +25,7 @@ from nicos.utils import findResource
 from nicos_ess.gui.panels.panel import PanelBase
 from nicos_ess.gui.tables.table_delegates import ComboBoxDelegate, LimitsDelegate
 from nicos_ess.gui.tables.table_helper import Clipboard, TableHelper
-from nicos_ess.gui.utils import get_icon
+from nicos_ess.gui.utils import get_ess_icon, get_icon
 from nicos_ess.loki.gui.sample_holder_config import ReadOnlyDelegate
 from nicos_ess.loki.gui.script_generator import ScriptFactory, TransOrder
 from nicos_ess.loki.gui.scriptbuilder_model import LokiScriptModel
@@ -198,7 +198,7 @@ class LokiScriptBuilderPanel(PanelBase):
 
         self.clear_action = QAction("Clear\nTable", self)
         self.clear_action.triggered.connect(self.model.clear)
-        self.clear_action.setIcon(get_icon("delete-24px.svg"))
+        self.clear_action.setIcon(get_ess_icon("delete-24px.svg"))
 
     def _create_toolbar(self):
         self.toolbar = QToolBar("Builder")

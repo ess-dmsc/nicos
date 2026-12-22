@@ -1,0 +1,15 @@
+<RCC>
+  <qresource prefix="ess">
+    <file alias="delete">icons/delete-24px.svg</file>
+    <file alias="device_unknown">icons/device_unknown-24px.svg</file>
+    <file alias="document">icons/document-24px.svg</file>
+    <file alias="find">icons/find-24px.svg</file>
+    <file alias="login">icons/login-24px.svg</file>
+    <file alias="login_white">icons/login_white-24px.svg</file>
+    <file alias="logout">icons/logout-24px.svg</file>
+    <file alias="logout_white">icons/logout_white-24px.svg</file>
+    <file alias="reset_zoom">icons/reset_zoom-24px.svg</file>
+    <file alias="save_as">icons/save_as-24px.svg</file>
+    <file>nicos-logo-white.svg</file>
+  </qresource>
+</RCC>

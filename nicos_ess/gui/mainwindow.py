@@ -63,7 +63,7 @@ from nicos.utils import (
 )
 from nicos_ess.gui.dialogs.auth import ConnectionDialog
 from nicos_ess.gui.dialogs.settings import SettingsDialog
-from nicos_ess.gui.utils import get_icon
+from nicos_ess.gui.utils import get_ess_icon, get_icon
 
 try:
     from nicos.clients.gui.dialogs.help import HelpWindow
@@ -560,7 +560,7 @@ class MainWindow(DlgUtils, QMainWindow):
             and self.client.user_level >= ADMIN
         )
 
-        self.actionConnect.setIcon(get_icon("logout-24px.svg"))
+        self.actionConnect.setIcon(get_ess_icon("logout-24px.svg"))
         self.actionExpert.setEnabled(True)
         self.actionViewOnly.setEnabled(True)
         self.actionEmergencyStop.setEnabled(not self.client.viewonly)
@@ -589,7 +589,7 @@ class MainWindow(DlgUtils, QMainWindow):
     def on_client_disconnected(self):
         self.adminLabel.setVisible(False)
         self.setStatus("disconnected")
-        self.actionConnect.setIcon(get_icon("login-24px.svg"))
+        self.actionConnect.setIcon(get_ess_icon("login-24px.svg"))
         self.actionConnect.setText("Sign in")
         self.actionExpert.setEnabled(False)
         self.actionViewOnly.setEnabled(False)

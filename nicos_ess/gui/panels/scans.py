@@ -48,7 +48,7 @@ from nicos.guisupport.qt import (
 )
 from nicos.guisupport.utils import scaledFont
 from nicos.utils import findResource, safeName
-from nicos_ess.gui.utils import get_icon
+from nicos_ess.gui.utils import get_ess_icon, get_icon
 
 TIMEFMT = "%Y-%m-%d %H:%M:%S"
 TOGETHER, COMBINE, ADD, SUBTRACT, DIVIDE = range(5)
@@ -181,7 +181,7 @@ class ScansPanel(PlotPanel):
     def set_icons(self):
         self.actionPrint.setIcon(get_icon("print-24px.svg"))
         self.actionSavePlot.setIcon(get_icon("save-24px.svg"))
-        self.actionUnzoom.setIcon(get_icon("reset_zoom-24px.svg"))
+        self.actionUnzoom.setIcon(get_ess_icon("reset_zoom-24px.svg"))
         self.actionClose.setIcon(get_icon("zoom_out-24px.svg"))
 
     def createPanelToolbar(self):

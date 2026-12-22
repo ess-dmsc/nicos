@@ -3,13 +3,20 @@ from os import path
 
 from nicos import config
 from nicos.guisupport.qt import QEvent, QIcon, QObject, pyqtProperty
+from nicos_ess.gui import ess_gui_rc  # noqa: F401 (registers the ESS resources)
 
 root_path = config.nicos_root
 icons_path = path.join(root_path, "resources", "material", "icons")
 
 
 def get_icon(icon_name):
+    """Return an icon from the NICOS core resources (resources/nicos-gui.qrc)."""
     return QIcon(":/material/" + icon_name.removesuffix("-24px.svg"))
+
+
+def get_ess_icon(icon_name):
+    """Return an icon from the ESS resources (nicos_ess/gui/resources/ess-gui.qrc)."""
+    return QIcon(":/ess/" + icon_name.removesuffix("-24px.svg"))
 
 
 class State(Enum):

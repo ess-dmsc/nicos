@@ -5,7 +5,7 @@ from nicos.guisupport.qt import (
     QFont,
     QPalette,
 )
-from nicos_ess.gui.utils import get_icon
+from nicos_ess.gui.utils import get_ess_icon, get_icon
 
 
 def convert_limit_to_string(value, fmtstr):
@@ -41,7 +41,7 @@ def attach_status_resources(cls):
         NOTREACHED: get_icon("error-24px.svg"),
         DISABLED: get_icon("not_interested-24px.svg"),
         ERROR: get_icon("error-24px.svg"),
-        UNKNOWN: get_icon("device_unknown-24px.svg"),
+        UNKNOWN: get_ess_icon("device_unknown-24px.svg"),
     }
 
     cls.fgBrush = {

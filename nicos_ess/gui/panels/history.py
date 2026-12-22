@@ -53,7 +53,7 @@ from nicos.utils import (
     parseKeyExpression,
     safeName,
 )
-from nicos_ess.gui.utils import get_icon
+from nicos_ess.gui.utils import get_ess_icon, get_icon
 
 
 class NoEditDelegate(QStyledItemDelegate):
@@ -1024,9 +1024,9 @@ class HistoryPanel(BaseHistoryWindow, PlotPanel):
         self.actionEditView.setIcon(get_icon("edit-24px.svg"))
         self.actionSavePlot.setIcon(get_icon("save-24px.svg"))
         self.actionPrint.setIcon(get_icon("print-24px.svg"))
-        self.actionUnzoom.setIcon(get_icon("reset_zoom-24px.svg"))
+        self.actionUnzoom.setIcon(get_ess_icon("reset_zoom-24px.svg"))
         self.actionSaveData.setIcon(get_icon("archive-24px.svg"))
-        self.actionDeleteView.setIcon(get_icon("delete-24px.svg"))
+        self.actionDeleteView.setIcon(get_ess_icon("delete-24px.svg"))
 
     def setCustomStyle(self, font, back):
         self.user_font = font

@@ -102,7 +102,6 @@
     <file alias="check_circle_green">material/icons/check_circle_green-24px.svg</file>
     <file alias="cut">material/icons/cut-24px.svg</file>
     <file alias="device_unknown">material/icons/device_unknown-24px.svg</file>
-    <file alias="document">material/icons/document-24px.svg</file>
     <file alias="done">material/icons/done-24px.svg</file>
     <file alias="edit">material/icons/edit-24px.svg</file>
     <file alias="eject">material/icons/eject-24px.svg</file>
@@ -110,7 +109,6 @@
     <file alias="exit_to_app">material/icons/exit_to_app-24px.svg</file>
     <file alias="file_copy">material/icons/file_copy-24px.svg</file>
     <file alias="fingerprint">material/icons/fingerprint-24px.svg</file>
-    <file alias="find">material/icons/find-24px.svg</file>
     <file alias="finish_early">material/icons/finish_early-24px.svg</file>
     <file alias="folder_open">material/icons/folder_open-24px.svg</file>
     <file alias="group_work">material/icons/group_work-24px.svg</file>
@@ -124,17 +122,11 @@
     <file alias="play_arrow_outline">material/icons/play_arrow_outline-24px.svg</file>
     <file alias="power">material/icons/power-24px.svg</file>
     <file alias="power_off">material/icons/power_off-24px.svg</file>
-    <file alias="login">material/icons/login-24px.svg</file>
-    <file alias="login_white">material/icons/login_white-24px.svg</file>
-    <file alias="logout">material/icons/logout-24px.svg</file>
-    <file alias="logout_white">material/icons/logout_white-24px.svg</file>
     <file alias="print">material/icons/print-24px.svg</file>
     <file alias="redo">material/icons/redo-24px.svg</file>
     <file alias="refresh">material/icons/refresh-24px.svg</file>
     <file alias="remove">material/icons/remove-24px.svg</file>
-    <file alias="reset_zoom">material/icons/reset_zoom-24px.svg</file>
     <file alias="save">material/icons/save-24px.svg</file>
-    <file alias="save_as">material/icons/save_as-24px.svg</file>
     <file alias="settings_applications">material/icons/settings_applications-24px.svg</file>
     <file alias="skip_next">material/icons/skip_next-24px.svg</file>
     <file alias="stop">material/icons/stop-24px.svg</file>

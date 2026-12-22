@@ -7,7 +7,6 @@ from nicos.clients.gui.utils import (
 )
 from nicos.guisupport.colors import colors
 from nicos.guisupport.qt import (
-    QIcon,
     QLabel,
     QPixmap,
     QPushButton,
@@ -24,7 +23,7 @@ from nicos.protocols.daemon import (
 from nicos.utils import (
     findResource,
 )
-from nicos_ess.gui.utils import get_icon
+from nicos_ess.gui.utils import get_ess_icon
 
 try:
     from nicos.clients.gui.dialogs.help import HelpWindow
@@ -234,7 +233,7 @@ class Dashboard(Panel):
         self.userLabel.setText(f"{username}   ")
         self.emergency_button.setEnabled(not self.client.viewonly)
         self.login_button.setText("Sign out")
-        self.login_button.setIcon(get_icon("logout_white-24px.svg"))
+        self.login_button.setIcon(get_ess_icon("logout_white-24px.svg"))
 
     def on_client_status(self, data):
         status = data[0]
@@ -253,7 +252,7 @@ class Dashboard(Panel):
     def on_client_disconnected(self):
         self.setStatus("disconnected")
         self.emergency_button.setEnabled(False)
-        self.login_button.setIcon(get_icon("login_white-24px.svg"))
+        self.login_button.setIcon(get_ess_icon("login_white-24px.svg"))
         self.login_button.setText("Sign in")
         self.userLabel.setText("NONE   ")
 
@@ -331,7 +330,7 @@ class Dashboard(Panel):
 
     def add_logo(self):
         nicos_label = QLabel()
-        logo = QIcon(findResource("resources/nicos-logo-white.svg"))
+        logo = get_ess_icon("nicos-logo-white.svg")
         nicos_label.setPixmap(logo.pixmap(QSize(400, 79)))
         self.logo_box.addWidget(nicos_label)
 
