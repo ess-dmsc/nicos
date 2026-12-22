@@ -363,7 +363,7 @@ class LokiScriptBuilderPanel(PanelBase):
         for row in data:
             # Clear sample info as it will be auto-populated
             row[1] = ""
-            raw_data.append(dict(zip(headers, row)))
+            raw_data.append(dict(zip(headers, row, strict=False)))
         self.model.raw_data = raw_data
         self.model.update_all_samples()
 
@@ -408,7 +408,7 @@ class LokiScriptBuilderPanel(PanelBase):
             if element.optional
         ]
         # Transform table_data to allow easy access to columns like data[0]
-        data = list(zip(*self.model.table_data))
+        data = list(zip(*self.model.table_data, strict=False))
         return any(
             any(data[column])
             for column in optional_indices
@@ -562,7 +562,7 @@ class LokiScriptBuilderPanel(PanelBase):
 
     def _check_positions(self, row_numbers, script_data):
         invalid_rows = []
-        for row_num, entry in zip(row_numbers, script_data):
+        for row_num, entry in zip(row_numbers, script_data, strict=False):
             if entry["position"] not in self.model.samples:
                 invalid_rows.append(str(row_num + 1))
         if invalid_rows:
@@ -578,7 +578,7 @@ class LokiScriptBuilderPanel(PanelBase):
         )
 
         invalid_rows = []
-        for row_num, entry in zip(row_numbers, script_data):
+        for row_num, entry in zip(row_numbers, script_data, strict=False):
             for col in columns:
                 if entry.get(col, "") == "":  # pylint: disable=compare-to-empty-string
                     invalid_rows.append(str(row_num + 1))

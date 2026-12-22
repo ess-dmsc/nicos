@@ -1,5 +1,6 @@
 """NICOS GUI scan plot window."""
 
+import contextlib
 from math import sqrt
 
 from nicos.clients.gui.data import DataProxy
@@ -403,7 +404,7 @@ class ScansPanel(PlotPanel):
         for dataset in self.data.sets:
             if dataset.invisible:
                 continue
-            shortname = "%s - %s" % (dataset.name, dataset.default_xname)
+            shortname = f"{dataset.name} - {dataset.default_xname}"
             item = QListWidgetItem(shortname, self.datasetList)
             item.setData(32, dataset.uid)
             self.setitems[dataset.uid] = item
@@ -456,10 +457,8 @@ class ScansPanel(PlotPanel):
         if plot is None:
             self.enablePlotActions(False)
         else:
-            try:
+            with contextlib.suppress(ValueError):
                 self.setUidStack.remove(plot.dataset.uid)
-            except ValueError:
-                pass
             self.setUidStack.append(plot.dataset.uid)
 
             num_items = 0
@@ -485,7 +484,7 @@ class ScansPanel(PlotPanel):
                     self.metaTable.setSpan(i, 0, 1, 2)
                     i += 1
                     for dev, name, value in sorted(values):
-                        key = "%s_%s" % (dev, name) if name != "value" else dev
+                        key = f"{dev}_{name}" if name != "value" else dev
                         self.metaTable.setItem(i, 0, QTableWidgetItem(key))
                         self.metaTable.setItem(i, 1, QTableWidgetItem(value))
                         if self.metaTable.columnSpan(i, 0) == 2:
@@ -498,7 +497,7 @@ class ScansPanel(PlotPanel):
             self.enableAutoScaleActions(self.currentPlot.HAS_AUTOSCALE)
             self.datasetList.setCurrentItem(self.setitems[plot.dataset.uid])
 
-            self.actionXAxis.setText("X axis: %s" % plot.current_xname)
+            self.actionXAxis.setText(f"X axis: {plot.current_xname}")
             self.actionNormalized.setChecked(bool(plot.normalized))
 
             self.actionLogScale.setChecked(plot.isLogScaling())
@@ -516,7 +515,7 @@ class ScansPanel(PlotPanel):
             plot.show()
 
     def on_data_datasetAdded(self, dataset):
-        shortname = "%s - %s" % (dataset.name, dataset.default_xname)
+        shortname = f"{dataset.name} - {dataset.default_xname}"
         if dataset.uid in self.setitems:
             self.setitems[dataset.uid].setText(shortname)
             if dataset.uid in self.setplots:
@@ -581,7 +580,7 @@ class ScansPanel(PlotPanel):
             try:
                 self.data.on_client_dataset(AsciiScanfileReader(f).scandata)
             except Exception as err:
-                self.showError("Can't load scan file: %s (%s)" % (f, err))
+                self.showError(f"Can't load scan file: {f} ({err})")
 
     @pyqtSlot()
     def on_actionClosePlot_triggered(self):
@@ -600,11 +599,10 @@ class ScansPanel(PlotPanel):
 
     @pyqtSlot()
     def on_actionDeletePlot_triggered(self):
-        if self.currentPlot.dataset.scaninfo != "combined set":
-            if not self.askQuestion(
-                "This is not a combined set: still delete it from the list?"
-            ):
-                return
+        if self.currentPlot.dataset.scaninfo != "combined set" and not self.askQuestion(
+            "This is not a combined set: still delete it from the list?"
+        ):
+            return
         current_set = self.setUidStack.pop()
         self.data.uid2set[current_set].invisible = True
         if self.setUidStack:
@@ -621,7 +619,7 @@ class ScansPanel(PlotPanel):
     def on_actionSavePlot_triggered(self):
         filename = self.currentPlot.savePlot()
         if filename:
-            self.statusBar.showMessage("Plot successfully saved to %s." % filename)
+            self.statusBar.showMessage(f"Plot successfully saved to {filename}.")
 
     @pyqtSlot()
     def on_actionPrint_triggered(self):
@@ -630,7 +628,7 @@ class ScansPanel(PlotPanel):
 
     @pyqtSlot()
     def on_actionAttachElog_triggered(self):
-        self.attachElogDialogExec(safeName("data_%s" % self.currentPlot.dataset.name))
+        self.attachElogDialogExec(safeName(f"data_{self.currentPlot.dataset.name}"))
 
     @pyqtSlot()
     def on_actionUnzoom_triggered(self):
@@ -676,7 +674,7 @@ class ScansPanel(PlotPanel):
     def on_x_action_triggered(self, text=None):
         if text is None:
             text = self.sender().data()
-        self.actionXAxis.setText("X axis: %s" % text)
+        self.actionXAxis.setText(f"X axis: {text}")
         self.currentPlot.current_xname = text
         self.currentPlot.updateDisplay()
         self.on_actionUnzoom_triggered()
@@ -940,7 +938,7 @@ class ScansPanel(PlotPanel):
             newset.xnameunits = firstset.xnameunits
             newset.default_xname = firstset.default_xname
             newset.normindices = firstset.normindices
-            for curves in zip(*(dataset.curves for dataset in sets)):
+            for curves in zip(*(dataset.curves for dataset in sets), strict=False):
                 newcurve = curves[0].copy()
                 newcurve.datay = DataProxy(c.datay for c in curves)
                 newcurve.datady = DataProxy(c.datady for c in curves)
@@ -976,7 +974,7 @@ class ScansPanel(PlotPanel):
         else:
             newset.normindices = firstset.normindices
 
-        for curves in zip(*(dataset.curves for dataset in sets)):
+        for curves in zip(*(dataset.curves for dataset in sets), strict=False):
             newcurve = curves[0].deepcopy()
             # CRUDE HACK: don't care about the x values, operate by index
             removepoints = set()
