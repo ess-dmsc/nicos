@@ -6,6 +6,7 @@ from nicos.services.daemon.auth.ldap import Authenticator as LDAPAuthenticator
 
 SCIENCE_USERS_OU = "OU=Science Users,OU=ESS Users,DC=esss,DC=lu,DC=se"
 EMPLOYEES_OU = "OU=Employees,OU=ESS Users,DC=esss,DC=lu,DC=se"
+CONSULTANTS_OU = "OU=Consultants,OU=ESS Users,DC=esss,DC=lu,DC=se"
 
 
 class Authenticator(LDAPAuthenticator):
@@ -16,7 +17,7 @@ class Authenticator(LDAPAuthenticator):
             settable=False,
             userparam=False,
             mandatory=False,
-            default=[SCIENCE_USERS_OU, EMPLOYEES_OU],
+            default=[SCIENCE_USERS_OU, EMPLOYEES_OU, CONSULTANTS_OU],
         ),
     }
     parameter_overrides = {
