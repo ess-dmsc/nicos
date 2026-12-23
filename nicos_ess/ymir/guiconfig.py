@@ -24,6 +24,10 @@ main_window = vbox(
                         ),
                         ("Scan Plot", panel("nicos_ess.gui.panels.scans.ScansPanel")),
                         (
+                            "Scan Plot (testing)",
+                            panel("nicos_ess.gui.panels.scans_pyqt.ScansPanelTesting"),
+                        ),
+                        (
                             "Live 1",
                             panel(
                                 "nicos_ess.gui.panels.liveview.LiveViewPanel", index=1
